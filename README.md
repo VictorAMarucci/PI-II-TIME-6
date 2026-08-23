@@ -1,5 +1,5 @@
 # PI_2
-#Integrantes
+# Integrantes
 - Eduardo Monteiro da Fonseca
 - Gustavo Martins Missawa
 - Leonardo Fiorini
