@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Cadastro de Demanda</title>
+</head>
+
+<body>
+
+    <h1>Cadastro de Demanda</h1>
+
+    <form>
+
+        <label>Título:</label>
+        <input type="text" name="titulo">
+        <br><br>
+
+        <label>Descrição:</label>
+        <br>
+        <textarea name="descricao" rows="5" cols="40"></textarea>
+        <br><br>
+
+        <label>Tipo da demanda:</label>
+        <select name="tipo">
+            <option value="tarefa">Tarefa</option>
+            <option value="defeito">Defeito</option>
+            <option value="melhoria">Melhoria</option>
+            <option value="documentacao">Documentação</option>
+        </select>
+        <br><br>
+
+        <label>Prioridade:</label>
+        <select name="prioridade">
+            <option value="baixa">Baixa</option>
+            <option value="media">Média</option>
+            <option value="alta">Alta</option>
+            <option value="critica">Crítica</option>
+        </select>
+        <br><br>
+
+        <label>Status:</label>
+        <select name="status">
+            <option value="aberta">Aberta</option>
+            <option value="andamento">Em andamento</option>
+            <option value="revisao">Em revisão</option>
+            <option value="concluida">Concluída</option>
+            <option value="cancelada">Cacelada</option>
+        </select>
+        <br><br>
+
+        <label>Projeto:</label>
+        <select name="projeto">
+            <option value="">Selecione um projeto</option>
+            <option value="projeto1">Projeto 1</option>
+            <option value="projeto2">Projeto 2</option>
+        </select>
+        <br><br>
+
+        <label>Responsável:</label>
+        <select name="responsavel">
+            <option value="">Nenhum responsável</option>
+        </select>
+        <br><br>
+
+        <label>Prazo de finalização:</label>
+        <input type="date" name="prazo">
+        <br><br>
+
+        <button type="submit">Cadastrar Demanda</button>
+        <button type="reset">Limpar</button>
+    </form>
+</body>
+</html>
