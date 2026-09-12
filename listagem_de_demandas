@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Demandas</title>
+</head>
+
+<body>
+
+    <h1>Demandas</h1>
+
+    <table border="1">
+    <tr>
+        <th>Título</th>
+        <th>Tipo</th>
+        <th>Prioridade</th>
+        <th>Status</th>
+        <th>Projeto</th>
+        <th>Responsável</th>
+        <th>Criada em</th>
+        <th>Prazo</th>
+        <th>Ações</th>
+    </tr>
+
+    <tr>
+        <td>Corrigir tela de login</td>
+        <td>Bug</td>
+        <td>Alta</td>
+        <td>Em andamento</td>
+        <td>Exemplo</td>
+        <td>Joao</td>
+        <td>12/09/2026</td>
+        <td>15/09/2026</td>
+        <td><a href="detalhes_demanda.html">Ver detalhes</a></td>
+    </tr>
+</table>
+
