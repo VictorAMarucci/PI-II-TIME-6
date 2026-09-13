@@ -1,3 +1,49 @@
+/*padrao body global*/
 body{
     background-color: black;
+    color: white;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-weight: bold;
+    text-align: center;
+}
+
+/* alinhar table */
+
+table {
+    margin: auto;
+}
+
+/* mudar os clicáveis de listas pra aamarelo */
+
+a {
+    color: yellow;
+}
+
+/* mudar os cabeçalhjo de listas pra aamarelo */
+th {
+    color :yellow;
+}   
+
+/* mudar o botao pra amarelo e ajeitar a fonte*/
+#botaoEnviar_id {
+    background-color: yellow;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-weight: bold;
+}
+
+.botao{
+    background-color: yellow;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-weight: bold;
+}
+
+/*alinha só a tela de login pra ficar mais no centro da tela (class)*/
+
+.login{
+    padding-top: 150px;
+}
+
+/*alinha a trla de cadastro, só*/
+.cadastro{
+    padding-top: 100px;
 }
