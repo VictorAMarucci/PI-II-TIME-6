@@ -1,0 +1,113 @@
+/* Reset básico e configurações globais */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+
+
+/* Container principal para centralizar o conteúdo */
+.container {
+    max-width: 800px;
+    margin: 40px auto;
+    background-color: #ffffff;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+
+body {
+font-family: Arial, Helvetica, sans-serif;
+background-color: #f4f6f8;
+color: #222;
+}
+
+
+/*Cabecalho*/ {
+background-color: #1f4e79;
+color: white;
+text-align: center;
+padding: 30px;
+
+
+/* Títulos e Parágrafos */
+h1 {
+    color: #2c3e50;
+    margin-bottom: 15px;
+    font-size: 2rem;
+}
+
+p {
+    margin-bottom: 20px;
+    color: #555555;
+}
+
+titulo-principal {
+font-size: 2.2rem;
+font-weight: 700;
+color: #1f2937;
+margin-bottom: 12px;
+}
+
+/* Rótulos dos campos */
+label {
+    font-weight: bold;
+    color: #555555;
+    font-size: 14px;
+}
+  
+  
+/* Formulario */
+form {
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    max-width: 350px;
+}
+  /* Campos de texto, e-mail e senha */
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 14px;
+    box-sizing: border-box; 
+}
+  /* Animaçao ao clicar no campo */
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus {
+    border-color: #007bff;
+    outline: none;
+}
+  /* Efeito ao passar o mouse no botão */
+button[type="submit"]:hover {
+    background-color: #0056b3;
+}
+
+
+  
+/* Botões */
+.btn {
+    display: inline-block;
+    background-color: #3498db;
+    color: #ffffff;
+    padding: 10px 20px;
+    text-decoration: none;
+    border: none;
+    border-radius: 5px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.btn:hover {
+    background-color: #2980b9;
+}
