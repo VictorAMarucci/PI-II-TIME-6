@@ -24,6 +24,11 @@ th {
     color :yellow;
 }   
 
+/* class pra muar coisas especificas pra amarelo, sem ser global*/
+.amarelo{
+    color:yellow;
+}
+
 /* mudar o botao pra amarelo e ajeitar a fonte*/
 #botaoEnviar_id {
     background-color: yellow;
