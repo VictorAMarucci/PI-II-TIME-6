@@ -1,5 +1,5 @@
 // Autor: Lucas da Mata
-alert("JavaScript funcionando!");
+
 const formulario = document.getElementById("formlogin");
 const usuario = document.getElementById("usuario_id");
 const senha = document.getElementById("senha_id");
