@@ -12,7 +12,7 @@
 
     <h1>FAÇA SEU LOGIN</h1>
 
-    <form>
+    <form id="formlogin">
         <div class="Login">
             <label for="usuario_id">Usuário:</label>
             <input type="text" name="usuario" id="usuario_id"
@@ -23,6 +23,9 @@
             <label for="senha_id">Senha:</label>
             <input type="password" name="senha" id="senha_id"
             placeholder="Digite sua senha">
+
+            <p id="mensagemErro"></p>
+
         </div>
 
         <br><br>
@@ -32,6 +35,7 @@
         </div>
     </form>
 
+    <script src="login.js"></script>
 
 </body>
 </html>
