@@ -17,5 +17,9 @@
   "bugs": {
     "url": "https://github.com/VictorAMarucci/PI-II-TIME-6/issues"
   },
-  "homepage": "https://github.com/VictorAMarucci/PI-II-TIME-6#readme"
+  "homepage": "https://github.com/VictorAMarucci/PI-II-TIME-6#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.3",
+    "typescript": "^7.0.2"
+  }
 }
