@@ -1,3 +1,5 @@
+// Autor: Gustavo Martins
+
 const dashboard = {
 
     total: document.querySelectorAll(".card")[0].querySelector("h3"),
