@@ -12,7 +12,7 @@
 
 <body>
 
-    <h1 class="amarelo">Dashboard de Demandas</h1>
+   <h1 class="amarelo">Dashboard de Demandas</h1>
 
     <p> Interface simples para listagem de todas as principais demandas
         e classificação de desempenho por <u><b>Prioridade</b></u>, <u><b>Tipo</b></u>, <u><b>Crítica</b></u> e
@@ -22,231 +22,220 @@
 
     <!-- DEMANDAS POR BLOCOS -->
     <div class="cards">
+     <table border="1">
 
-        <div class="card">
-            <p>Total</p>
-            <h3>xxx</h3>
-        </div>
+        <tr>
+            <th>Prioridade</th>
+            <th>Defeito</th>
+            <th>Tarefa</th>
+            <th>Melhoria</th>
+            <th>Documentação</th>
+            <th>Total</th>
+        </tr>
 
-        <div class="card">
-            <p>Abertas</p>
-            <h3 class="azul">xxx</h3>
-        </div>
+        <tr>
+            <td class="vermelho">Crítica</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+        </tr>
 
-        <div class="card">
-            <p>Em andamento</p>
-            <h3>xxx</h3>
-        </div>
+        <tr>
+            <td class="amarelo">Alta</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+        </tr>
 
-        <div class="card">
-            <p>Em revisão</p>
-            <h3 class="roxo">xxx</h3>
-        </div>
+        <tr>
+            <td class="azul">Média</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+        </tr>
 
-        <div class="card">
-            <p>Concluídas</p>
-            <h3 class="verde">xxx</h3>
-        </div>
+        <tr>
+            <td>Baixa</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+            <td>xx</td>
+        </tr>
 
-        <div class="card">
-            <p>Canceladas</p>
-            <h3 class="vermelho">xxx</h3>
-        </div>
+        <tr>
+            <th>Total</th>
+            <th>xx</th>
+            <th>xx</th>
+            <th>xx</th>
+            <th>xx</th>
+            <th>xxx</th>
+        </tr>
 
-    </div>
+    </table>
+      
+      
+      <!-- PRIORIDADE E TIPO -->
+<div class="colunas">
 
+    <!-- PRIORIDADE -->
+    <div class="bloco">
 
-    <!-- PRIORIDADE E TIPO -->
-    <div class="colunas">
+        <h2 class="amarelo">Por Prioridade</h2>
 
-        <!-- PRIORIDADE -->
-        <div class="bloco">
+        <table border="1">
 
-            <h2 class="amarelo">Por Prioridade</h2>
+            <tr>
+                <th>Prioridade</th>
+                <th>Quantidade</th>
+            </tr>
 
-            <div class="linha">
-                <div class="nome">Crítica</div>
+            <tr>
+                <td class="vermelho">Crítica</td>
+                <td>xxx</td>
+            </tr>
 
-                <div class="barra">
-                    <div class="progresso vermelho" style="width: 20%;">
-                    </div>
-                </div>
+            <tr>
+                <td class="amarelo">Alta</td>
+                <td>xxx</td>
+            </tr>
 
-                <div class="numero">xxx</div>
-            </div>
+            <tr>
+                <td class="azul">Média</td>
+                <td>xxx</td>
+            </tr>
 
+            <tr>
+                <td>Baixa</td>
+                <td>xxx</td>
+            </tr>
 
-            <div class="linha">
-                <div class="nome">Alta</div>
-
-                <div class="barra">
-                    <div class="progresso amarelo" style="width: 50%;">
-                    </div>
-                </div>
-
-                <div class="numero">xxx</div>
-            </div>
-
-
-            <div class="linha">
-                <div class="nome">Média</div>
-
-                <div class="barra">
-                    <div class="progresso azul" style="width: 60%;">
-                    </div>
-                </div>
-
-                <div class="numero">xxx</div>
-            </div>
-
-
-            <div class="linha">
-                <div class="nome">Baixa</div>
-
-                <div class="barra">
-                    <div
-                        class="progresso"
-                        style="background-color: #999; width: 25%;">
-                    </div>
-                </div>
-
-                <div class="numero">xxx</div>
-            </div>
-
-        </div>
-
-
-        <!-- TIPO -->
-        <div class="bloco">
-
-            <h2 class="amarelo">Por Tipo</h2>
-
-            <div class="linha">
-                <div class="nome">Defeito</div>
-
-                <div class="barra">
-                    <div class="progresso vermelho" style="width: 35%;">
-                    </div>
-                </div>
-
-                <div class="numero">xx</div>
-            </div>
-
-
-            <div class="linha">
-                <div class="nome">Tarefa</div>
-
-                <div class="barra">
-                    <div class="progresso azul" style="width: 55%;">
-                    </div>
-                </div>
-
-                <div class="numero">xx</div>
-            </div>
-
-
-            <div class="linha">
-                <div class="nome">Melhoria</div>
-
-                <div class="barra">
-                    <div class="progresso verde" style="width: 30%;">
-                    </div>
-                </div>
-
-                <div class="numero">xx</div>
-            </div>
-
-
-            <div class="linha">
-                <div class="nome">Documentação</div>
-
-                <div class="barra">
-                    <div class="progresso roxo" style="width: 15%;">
-                    </div>
-                </div>
-
-                <div class="numero">xx</div>
-            </div>
-
-        </div>
+        </table>
 
     </div>
 
 
-    <!-- TABELAS -->
-    <div class="colunas">
+    <!-- TIPO -->
+    <div class="bloco">
 
-        <!-- CRÍTICAS -->
-        <div class="bloco">
+        <h2 class="amarelo">Por Tipo</h2>
 
-            <h2>Críticas em aberto</h2>
-            <table border="1">
+        <table border="1">
 
-                <tr>
-                    <th>Título</th>
-                    <th>Responsável</th>
-                    <th>Prioridade</th>
-                </tr>
+            <tr>
+                <th>Tipo</th>
+                <th>Quantidade</th>
+            </tr>
 
-                <tr>
-                    <td>Login não valida senha vazia</td>
-                    <td>Ana Souza</td>
-                    <td class="vermelho">Crítica</td>
-                </tr>
+            <tr>
+                <td class="vermelho">Defeito</td>
+                <td>xx</td>
+            </tr>
 
-                <tr>
-                    <td>Falha ao salvar sem comentário</td>
-                    <td>Sem responsável</td>
-                    <td class="vermelho">Crítica</td>
-                </tr>
+            <tr>
+                <td class="azul">Tarefa</td>
+                <td>xx</td>
+            </tr>
 
-                <tr>
-                    <td>Erro 500 ao filtrar demandas</td>
-                    <td>Carlos Lima</td>
-                    <td class="vermelho">Crítica</td>
-                </tr>
+            <tr>
+                <td class="verde">Melhoria</td>
+                <td>xx</td>
+            </tr>
 
-            </table>
+            <tr>
+                <td class="roxo">Documentação</td>
+                <td>xx</td>
+            </tr>
 
-        </div>
-
-
-        <!-- PRAZOS DE ENTREGA -->
-        <div class="bloco">
-
-            <h2>Prazo próximo do fim</h2>
-            <table border="1">
-
-                <tr>
-                    <th>Título</th>
-                    <th>Status</th>
-                    <th>Prazo</th>
-                </tr>
-
-                <tr>
-                    <td>Ajustar layout do dashboard</td>
-                    <td>Em andamento</td>
-                    <td>xx/xx</td>
-                </tr>
-
-                <tr>
-                    <td>Revisar cadastro de projeto</td>
-                    <td>Em revisão</td>
-                    <td>xx/xx</td>
-                </tr>
-
-                <tr>
-                    <td>Documentar API de feriados</td>
-                    <td>Aberta</td>
-                    <td>xx/xx</td>
-                </tr>
-
-            </table>
-
-        </div>
+        </table>
 
     </div>
+
+  <!-- TABELAS -->
+<div class="colunas">
+
+<!-- CRÍTICAS -->
+<div class="bloco">
+
+<h2>Críticas em aberto</h2>
+<table border="1">
+
+<tr>
+<th>Título</th>
+<th>Responsável</th>
+<th>Prioridade</th>
+</tr>
+
+<tr>
+<td>Login não valida senha vazia</td>
+<td>Ana Souza</td>
+<td class="vermelho">Crítica</td>
+</tr>
+
+<tr>
+<td>Falha ao salvar sem comentário</td>
+<td>Sem responsável</td>
+<td class="vermelho">Crítica</td>
+</tr>
+
+<tr>
+<td>Erro 500 ao filtrar demandas</td>
+<td>Carlos Lima</td>
+<td class="vermelho">Crítica</td>
+</tr>
+
+</table>
+
+</div>
+
+
+<!-- PRAZOS DE ENTREGA -->
+<div class="bloco">
+
+<h2>Prazo próximo do fim</h2>
+<table border="1">
+
+<tr>
+<th>Título</th>
+<th>Status</th>
+<th>Prazo</th>
+</tr>
+
+<tr>
+<td>Ajustar layout do dashboard</td>
+<td>Em andamento</td>
+<td>xx/xx</td>
+</tr>
+
+<tr>
+<td>Revisar cadastro de projeto</td>
+<td>Em revisão</td>
+<td>xx/xx</td>
+</tr>
+
+<tr>
+<td>Documentar API de feriados</td>
+<td>Aberta</td>
+<td>xx/xx</td>
+</tr>
+
+</table>
+
+</div>
+
+</div>
 
 </body>
 
 </html>
+
+
+               
+
+       
