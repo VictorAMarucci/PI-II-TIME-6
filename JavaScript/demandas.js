@@ -1,9 +1,60 @@
 // dados fixos por enquanto, backend ainda nao foi feito
-const demandas = [
-    { titulo: "Corrigir tela de login", tipo: "Defeito", prioridade: "Alta", status: "Em andamento", projeto: "Projeto 1", responsavel: "Joao", criadaEm: "12/09/2026", prazo: "15/09/2026" },
-    { titulo: "Erro ao filtrar demandas", tipo: "Defeito", prioridade: "Critica", status: "Aberta", projeto: "Projeto 1", responsavel: "Carlos", criadaEm: "10/09/2026", prazo: "20/09/2026" },
-    { titulo: "Ajustar layout do dashboard", tipo: "Melhoria", prioridade: "Media", status: "Em andamento", projeto: "Projeto 1", responsavel: "Ana", criadaEm: "05/09/2026", prazo: "25/09/2026" },
-    { titulo: "Documentar API", tipo: "Documentacao", prioridade: "Media", status: "Aberta", projeto: "Projeto 1", responsavel: "Cesar", criadaEm: "28/08/2026", prazo: "30/09/2026" }
+window.demandas = [
+    {
+        id: 1,
+        titulo: "Corrigir tela de login",
+        descricao: "A tela de login atual está com um bug onde ela faz uma cadastracao dupla no banco de dados",
+        tipo: "Defeito",
+        prioridade: "Alta",
+        status: "Em andamento",
+        projeto: "Projeto 1",
+        responsavel: "Joao",
+        criadaEm: "12/09/2026",
+        atualizadaEm: "14/09/2026",
+        prazo: "15/09/2026"
+    },
+
+    {
+        id: 2,
+        titulo: "Erro ao filtrar demandas",
+        descricao: "O sistema apresenta um erro ao realizar filtros na listagem de demandas.",
+        tipo: "Defeito",
+        prioridade: "Critica",
+        status: "Aberta",
+        projeto: "Projeto 1",
+        responsavel: "Carlos",
+        criadaEm: "10/09/2026",
+        atualizadaEm: "10/09/2026",
+        prazo: "20/09/2026"
+    },
+
+    {
+        id: 3,
+        titulo: "Ajustar layout do dashboard",
+        descricao: "Melhorar a organização visual dos elementos apresentados no dashboard.",
+        tipo: "Melhoria",
+        prioridade: "Media",
+        status: "Em andamento",
+        projeto: "Projeto 1",
+        responsavel: "Ana",
+        criadaEm: "05/09/2026",
+        atualizadaEm: "08/09/2026",
+        prazo: "25/09/2026"
+    },
+
+    {
+        id: 4,
+        titulo: "Documentar API",
+        descricao: "Criar a documentação dos endpoints utilizados pela API do sistema.",
+        tipo: "Documentacao",
+        prioridade: "Media",
+        status: "Aberta",
+        projeto: "Projeto 1",
+        responsavel: "Cesar",
+        criadaEm: "28/08/2026",
+        atualizadaEm: "30/08/2026",
+        prazo: "30/09/2026"
+    }
 ];
 
 const corpoTabela = document.getElementById("corpoTabela");
@@ -37,7 +88,7 @@ function mostrarDemandas(lista) {
         textoDaTabela += "<td>" + demanda.responsavel + "</td>";
         textoDaTabela += "<td>" + demanda.criadaEm + "</td>";
         textoDaTabela += "<td>" + demanda.prazo + "</td>";
-        textoDaTabela += "<td><a href='detalhes_demanda.html'>Ver detalhes</a></td>";
+        textoDaTabela += "<td><a href='detalhes_demanda.html?id=" + demanda.id + "'>Ver detalhes</a></td>";
         textoDaTabela += "</tr>";
     }
 

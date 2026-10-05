@@ -13,8 +13,8 @@
         <div class="destaque">
             <h1>Detalhes da Demanda</h1>
 
-            <h3>Corrigir Tela de Login</h3>
-            <p>A tela de login atual está com um bug onde ela faz uma cadastração dupla no banco de dados</p>
+            <h3 id="tituloDemanda"></h3>
+            <p id="descricaoDemanda"></p>
         
             <table border="1">
                 <tr>
@@ -30,18 +30,28 @@
                 </tr>
 
                 <tr>
-                    <td>Bug</td>
-                    <td>Alta</td>
-                    <td>Em andamento</td>
-                    <td>Exemplo</td>
-                    <td>Joao</td>
-                    <td>12/09/2026</td>
-                    <td>14/09/2026</td>
-                    <td>15/09/2026</td>
-                    <td><a href="listagem_de_demandas.html">Voltar Para a Listagem</a></td>
-                <tr>
+                    <td id="tipo"></td>
+                    <td id="prioridade"></td>
+                    <td id="status"></td>
+                    <td id="projeto"></td>
+                    <td id="responsavel"></td>
+                    <td id="criadaEm"></td>
+                    <td id="atualizadaEm"></td>
+                    <td id="prazo"></td>
+                    <td>
+                        <a href="listagem_de_demandas.html">
+                            Voltar para a listagem
+                        </a>
+                    </td>
+                </tr>
             </table>
         </div>
+
+        <p id="mensagemErro"></p>
+        
+        <script src="../JavaScript/demandas.js"></script>
+        <script src="../JavaScript/detalhes_demanda.js"></script>
+
     </section>
 
 </body>
