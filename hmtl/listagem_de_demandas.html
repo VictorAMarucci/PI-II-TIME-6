@@ -6,33 +6,33 @@
     <link rel="stylesheet" href="../css/estilo.css">
 </head>
 <body>
+    <section class="alinharcentro">
 
-    <h1>Demandas</h1>
+        <h1>Demandas</h1>
+        
+        <input type="text" id="campoBusca" placeholder="Buscar por título">
+        <button type="button" id="botaoLimpar">Limpar</button>
+        <table border="1">
+            <tr>
+                <th>Título</th>
+                <th>Tipo</th>
+                <th>Prioridade</th>
+                <th>Status</th>
+                <th>Projeto</th>
+                <th>Responsável</th>
+                <th>Criada em</th>
+                <th>Prazo</th>
+                <th>Ações</th>
+            </tr>
 
-    <input type="text" id="campoBusca" placeholder="Buscar por título">
-    <button type="button" id="botaoLimpar">Limpar</button>
+            <tbody id="corpoTabela">
 
-    <table border="1">
-        <tr>
-            <th>Título</th>
-            <th>Tipo</th>
-            <th>Prioridade</th>
-            <th>Status</th>
-            <th>Projeto</th>
-            <th>Responsável</th>
-            <th>Criada em</th>
-            <th>Prazo</th>
-            <th>Ações</th>
-        </tr>
+            </tbody>
+        </table>
 
-        <tbody id="corpoTabela">
+        <p id="mensagemVazia" style="display: none;">Nenhuma demanda encontrada.</p>
 
-        </tbody>
-    </table>
-
-    <p id="mensagemVazia" style="display: none;">Nenhuma demanda encontrada.</p>
-
-    <script src="../JavaScript/demandas.js"></script>
-
+        <script src="../JavaScript/demandas.js"></script>
+    </section>
 </body>
 </html>
