@@ -24,7 +24,7 @@ dashboard.concluidas.textContent = "0";
 dashboard.canceladas.textContent = "0";
 
 
-const prioridades = dashboard.prioridade.querySelectorAll(".linha");
+const prioridades = dashboard.prioridade.[0].querySelectorAll(".linha");
 
 prioridades[0].querySelector(".progresso").style.width = "0%";
 prioridades[0].querySelector(".numero").textContent = "0";
@@ -39,7 +39,7 @@ prioridades[3].querySelector(".progresso").style.width = "0%";
 prioridades[3].querySelector(".numero").textContent = "0";
 
 
-const tipos = dashboard.tipo.querySelectorAll(".linha");
+const tipos = dashboard.tipo.[1].querySelectorAll(".linha");
 
 tipos[0].querySelector(".progresso").style.width = "0%";
 tipos[0].querySelector(".numero").textContent = "0";
@@ -54,29 +54,31 @@ tipos[3].querySelector(".progresso").style.width = "0%";
 tipos[3].querySelector(".numero").textContent = "0";
 
 
-const tabelaCriticas = dashboard.criticas.querySelector("table");
+const tabelaCriticas = dashboard.criticas.[2].querySelector("table");
 
-const linhasCriticas =
-    tabelaCriticas.querySelectorAll("tr");
+tabelaCriticas.rows[1].cells[0].textContent = "";   
+tabelaCriticas.rows[1].cells[1].textContent = ""; 
+tabelaCriticas.rows[1].cells[2].textContent = "";
 
-for (let i = 1; i < linhasCriticas.length; i++) {
+tabelaCriticas.rows[2].cells[0].textContent = "";
+tabelaCriticas.rows[2].cells[1].textContent = "";   
+tabelaCriticas.rows[2].cells[2].textContent = "";
 
-    linhasCriticas[i].querySelectorAll("td")
-        .forEach(td => {
-            td.textContent = "";
-        });
-}
+tabelaCriticas.rows[3].cells[0].textContent = ""; 
+tabelaCriticas.rows[3].cells[1].textContent = "";
+tabelaCriticas.rows[3].cells[2].textContent = "";
 
 
-const tabelaPrazos = dashboard.prazos.querySelector("table");
+const tabelaPrazos = dashboard.prazos.[3].querySelector("table");
 
-const linhasPrazos =
-    tabelaPrazos.querySelectorAll("tr");
+tabelaPrazos.rows[1].cells[0].textContent = "";   
+tabelaPrazos.rows[1].cells[1].textContent = ""; 
+tabelaPrazos.rows[1].cells[2].textContent = "";
 
-for (let i = 1; i < linhasPrazos.length; i++) {
+tabelaPrazos.rows[2].cells[0].textContent = "";
+tabelaPrazos.rows[2].cells[1].textContent = "";   
+tabelaPrazos.rows[2].cells[2].textContent = "";
 
-    linhasPrazos[i].querySelectorAll("td")
-        .forEach(td => {
-            td.textContent = "";
-        });
-}
+tabelaPrazos.rows[3].cells[0].textContent = ""; 
+tabelaPrazos.rows[3].cells[1].textContent = "";
+tabelaPrazos.rows[3].cells[2].textContent = "";
