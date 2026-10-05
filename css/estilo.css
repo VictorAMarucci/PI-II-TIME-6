@@ -4,6 +4,7 @@ body{
     color: white;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     font-weight: bold;
+    padding-top: 150px;
 
 }
 
@@ -41,19 +42,6 @@ th {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     font-weight: bold;
 }
-
-/*alinha só a tela de login pra ficar mais no centro da tela (class)*/
-
-.login{
-    padding-top: 150px;
-}
-
-/*alinha a trla de cadastro, só*/
-.cadastro{
-    padding-top: 100px;
-}
-
-
 
 /*alinhar pro centro a seção que eu quiser*/
 .alinharcentro{

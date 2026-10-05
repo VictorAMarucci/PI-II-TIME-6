@@ -10,33 +10,34 @@
 </head>
 <body class="login">
     <section class="alinharcentro">
+        <div class="destaque">
+            <h1>FAÇA SEU LOGIN</h1>
 
-        <h1>FAÇA SEU LOGIN</h1>
+            <form id="formlogin">
+                <div class="Login">
+                    <label for="usuario_id">Usuário:</label>
+                    <input type="text" name="usuario" id="usuario_id"
+                    placeholder="Digite seu Usuário">
 
-        <form id="formlogin">
-            <div class="Login">
-                <label for="usuario_id">Usuário:</label>
-                <input type="text" name="usuario" id="usuario_id"
-                placeholder="Digite seu Usuário">
+                    <br><br>
+
+                    <label for="senha_id">Senha:</label>
+                    <input type="password" name="senha" id="senha_id"
+                    placeholder="Digite sua senha">
+
+                    <p id="mensagemErro"></p>
+
+                </div>
 
                 <br><br>
 
-                <label for="senha_id">Senha:</label>
-                <input type="password" name="senha" id="senha_id"
-                placeholder="Digite sua senha">
+                <div class="botão-login">
+                    <input id="botaoEnviar_id" type="submit" value="Login">
+                </div>
+            </form>
 
-                <p id="mensagemErro"></p>
-
-            </div>
-
-            <br><br>
-
-            <div class="botão-login">
-                <input id="botaoEnviar_id" type="submit" value="Login">
-            </div>
-        </form>
-
-        <script src="../JavaScript/login.js"></script>
+            <script src="../JavaScript/login.js"></script>
+        </div>
 
     </section>
 </body>

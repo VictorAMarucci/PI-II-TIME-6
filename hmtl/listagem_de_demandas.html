@@ -7,32 +7,33 @@
 </head>
 <body>
     <section class="alinharcentro">
+        <div class="destaque">
+            <h1>Demandas</h1>
+            
+            <input type="text" id="campoBusca" placeholder="Buscar por título">
+            <button type="button" id="botaoLimpar">Limpar</button>
+            <table border="1">
+                <tr>
+                    <th>Título</th>
+                    <th>Tipo</th>
+                    <th>Prioridade</th>
+                    <th>Status</th>
+                    <th>Projeto</th>
+                    <th>Responsável</th>
+                    <th>Criada em</th>
+                    <th>Prazo</th>
+                    <th>Ações</th>
+                </tr>
 
-        <h1>Demandas</h1>
-        
-        <input type="text" id="campoBusca" placeholder="Buscar por título">
-        <button type="button" id="botaoLimpar">Limpar</button>
-        <table border="1">
-            <tr>
-                <th>Título</th>
-                <th>Tipo</th>
-                <th>Prioridade</th>
-                <th>Status</th>
-                <th>Projeto</th>
-                <th>Responsável</th>
-                <th>Criada em</th>
-                <th>Prazo</th>
-                <th>Ações</th>
-            </tr>
+                <tbody id="corpoTabela">
 
-            <tbody id="corpoTabela">
+                </tbody>
+            </table>
 
-            </tbody>
-        </table>
+            <p id="mensagemVazia" style="display: none;">Nenhuma demanda encontrada.</p>
 
-        <p id="mensagemVazia" style="display: none;">Nenhuma demanda encontrada.</p>
-
-        <script src="../JavaScript/demandas.js"></script>
+            <script src="../JavaScript/demandas.js"></script>
+        </div>
     </section>
 </body>
 </html>
