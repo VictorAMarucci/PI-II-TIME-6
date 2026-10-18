@@ -1,3 +1,4 @@
+//Autor:Eduardo Monteiro de Castro da Fonseca
 // dados fixos por enquanto, backend ainda nao foi feito
 window.demandas = [
     {
@@ -61,6 +62,7 @@ const corpoTabela = document.getElementById("corpoTabela");
 const mensagemVazia = document.getElementById("mensagemVazia");
 const campoBusca = document.getElementById("campoBusca");
 const botaoLimpar = document.getElementById("botaoLimpar");
+const campoOrdenar = document.getElementById("campoOrdenar");
 
 // monta a tabela a partir das demandas
 function mostrarDemandas(lista) {
@@ -95,7 +97,56 @@ function mostrarDemandas(lista) {
     corpoTabela.innerHTML = textoDaTabela;
 }
 
-// filtra pelo titulo conforme o usuario digita
+// converte uma data no formato dd/mm/aaaa pra um valor que da pra comparar
+function converterData(data) {
+    const partes = data.split("/");
+    const dia = partes[0];
+    const mes = partes[1];
+    const ano = partes[2];
+    return new Date(ano + "-" + mes + "-" + dia);
+}
+
+// peso de cada prioridade que é usado na hora de ordenar
+const pesoPrioridade = {
+    "Critica": 4,
+    "Alta": 3,
+    "Media": 2,
+    "Baixa": 1
+};
+
+// recebe uma lista de demandas e devolve ela ordenada pelo criterio escolhido
+function ordenarLista(lista, criterio) {
+
+    const listaOrdenada = lista.slice(); // copia a lista sem alterar a original
+
+    if (criterio === "prioridade") {
+        listaOrdenada.sort(function (a, b) {
+            return pesoPrioridade[b.prioridade] - pesoPrioridade[a.prioridade];
+        });
+    }
+
+    if (criterio === "criacao") {
+        listaOrdenada.sort(function (a, b) {
+            return converterData(a.criadaEm) - converterData(b.criadaEm);
+        });
+    }
+
+    if (criterio === "prazo") {
+        listaOrdenada.sort(function (a, b) {
+            return converterData(a.prazo) - converterData(b.prazo);
+        });
+    }
+
+    if (criterio === "status") {
+        listaOrdenada.sort(function (a, b) {
+            return a.status.localeCompare(b.status);
+        });
+    }
+
+    return listaOrdenada;
+}
+
+// filtra pelo titulo conforme o usuario digita e ja ordena o resultado
 function buscar() {
 
     const texto = campoBusca.value.toLowerCase();
@@ -112,13 +163,18 @@ function buscar() {
         }
     }
 
-    mostrarDemandas(demandasEncontradas);
+    const demandasOrdenadas = ordenarLista(demandasEncontradas, campoOrdenar.value);
+
+    mostrarDemandas(demandasOrdenadas);
 }
 
 campoBusca.addEventListener("input", buscar);
 
+campoOrdenar.addEventListener("change", buscar);
+
 botaoLimpar.addEventListener("click", function () {
     campoBusca.value = "";
+    campoOrdenar.value = "";
     mostrarDemandas(demandas);
 });
 

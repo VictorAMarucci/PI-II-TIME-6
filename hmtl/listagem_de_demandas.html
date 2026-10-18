@@ -1,3 +1,5 @@
+<!--AUTOR: Eduardo Monteiro de Castro da Fonseca-->
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -11,6 +13,15 @@
             <h1>Demandas</h1>
             
             <input type="text" id="campoBusca" placeholder="Buscar por título">
+
+            <select id="campoOrdenar">
+                <option value="">Ordenar por...</option>
+                <option value="prioridade">Prioridade</option>
+                <option value="criacao">Data de criação</option>
+                <option value="prazo">Prazo</option>
+                <option value="status">Status</option>
+            </select>
+
             <button type="button" id="botaoLimpar">Limpar</button>
             <table border="1">
                 <tr>
