@@ -48,7 +48,12 @@ export function configurarRotasLogin(app: Express) {
         const { email, senha } = req.body;
 
         // Validar campos obrigatórios
-        if (!email || !senha) {
+        if (
+            typeof email !== 'string' ||
+            typeof senha !== 'string' ||
+            !email.trim() ||
+            !senha.trim()
+        ) {
             return res.status(400).json({
                 mensagem: 'E-mail e senha são obrigatórios.'
             });
