@@ -57,3 +57,28 @@ th {
     width: fit-content; 
     margin: 0 auto;
 }
+
+
+/* CAMPOS COM ERRO */
+
+.campo-erro {
+    border: 2px solid red !important;
+    outline: none;
+}
+
+/* MENSAGENS DE ERRO */
+
+.mensagem-erro {
+    color: red;
+    font-size: 12px;
+    font-weight: normal;
+    margin-top: 4px;
+    margin-bottom: 8px;
+    min-height: 15px;
+}
+
+/* DESTAQUE AO CLICAR NO CAMPO */
+
+.Login input:focus {
+    outline: 2px solid rgb(255, 193, 25);
+}

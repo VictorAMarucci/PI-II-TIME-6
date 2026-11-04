@@ -1,38 +1,100 @@
+
 // Autor: Lucas da Mata
 
 const formulario = document.getElementById("formlogin");
+
 const usuario = document.getElementById("usuario_id");
 const senha = document.getElementById("senha_id");
-const mensagemErro = document.getElementById("mensagemErro");
 
+const erroUsuario = document.getElementById("erroUsuario");
+const erroSenha = document.getElementById("erroSenha");
+
+// Função para mostrar erro
+function mostrarErro(campo, mensagem, elementoErro) {
+    campo.classList.add("campo-erro");
+    elementoErro.textContent = mensagem;
+}
+
+// Função para remover erro
+function removerErro(campo, elementoErro) {
+    campo.classList.remove("campo-erro");
+    elementoErro.textContent = "";
+}
+
+// Validação do formulário
 formulario.addEventListener("submit", function(event) {
 
     event.preventDefault();
-    mensagemErro.textContent= "";
 
-    if (usuario.value === ""){
-        mensagemErro.textContent = "O campo Usuário é obrigatório.";
-        usuario.focus();
-        return;
+    let formularioValido = true;
+
+    // VALIDAÇÃO DO E-MAIL
+
+if (usuario.value.trim() === "") {
+
+    mostrarErro(usuario, "O campo E-mail é obrigatório.", erroUsuario);
+    formularioValido = false;
+
+} else if (!usuario.validity.valid) {
+
+    mostrarErro(usuario, "Digite um e-mail válido.", erroUsuario);
+    formularioValido = false;
+
+} else {
+
+    removerErro(usuario, erroUsuario);
+
+}
+
+    // VALIDAÇÃO DA SENHA
+
+    if (senha.value === "") {
+
+        mostrarErro(senha, "O campo Senha é obrigatório.", erroSenha);
+        formularioValido = false;
+
+    } else if (senha.value.length < 8) {
+
+        mostrarErro(senha, "A senha deve possuir pelo menos 8 caracteres.", erroSenha);
+        formularioValido = false;
+
+    } else {
+
+        removerErro(senha, erroSenha);
+
     }
 
-    if (usuario.value.length < 3){
-        mensagemErro.textContent = "O usuário deve possuir pelo menos 3 caracteres.";
-        usuario.focus();
-        return;
-    }
+    // IMPEDIR LOGIN SE HOUVER ERROS
 
-    if (senha.value === ""){
-        mensagemErro.textContent = "O campo Senha é obrigatório.";
-        senha.focus();
-        return;
-    }
+    if (!formularioValido) {
 
-    if (senha.value.length < 8){
-        mensagemErro.textContent = "A senha deve possuir pelo menos 8 caracteres.";
-        senha.focus();
+        if (usuario.classList.contains("campo-erro")) {
+            usuario.focus();
+        } else {
+            senha.focus();
+        }
+
         return;
     }
 
     alert("Login Realizado com Sucesso!");
+
+});
+
+// REMOVER ERRO QUANDO O USUÁRIO CORRIGIR O CAMPO
+
+usuario.addEventListener("input", function() {
+
+    if (validarEmail(usuario.value.trim())) {
+        removerErro(usuario, erroUsuario);
+    }
+
+});
+
+senha.addEventListener("input", function() {
+
+    if (senha.value.length >= 8) {
+        removerErro(senha, erroSenha);
+    }
+
 });

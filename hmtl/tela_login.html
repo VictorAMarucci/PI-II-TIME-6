@@ -1,4 +1,5 @@
-<!--AUTOR: LUCAS DA MATA-->
+
+<!-- AUTOR: LUCAS DA MATA -->
 
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -8,37 +9,54 @@
     <title>Login</title>
     <link rel="stylesheet" href="../css/estilo.css">
 </head>
+
 <body class="login">
+
     <section class="alinharcentro">
         <div class="destaque">
+
             <h1>FAÇA SEU LOGIN</h1>
 
-            <form id="formlogin">
-                <div class="Login">
-                    <label for="usuario_id">Usuário:</label>
-                    <input type="text" name="usuario" id="usuario_id"
-                    placeholder="Digite seu Usuário">
+            <form id="formlogin" novalidate>
 
-                    <br><br>
+                <div class="Login">
+
+                    <label for="usuario_id">E-mail:</label>
+                    <input
+                        type="email"
+                        name="usuario"
+                        id="usuario_id"
+                        placeholder="Digite seu E-mail"
+                    >
+
+                    <p id="erroUsuario" class="mensagem-erro"></p>
+
+                    <br>
 
                     <label for="senha_id">Senha:</label>
-                    <input type="password" name="senha" id="senha_id"
-                    placeholder="Digite sua senha">
+                    <input
+                        type="password"
+                        name="senha"
+                        id="senha_id"
+                        placeholder="Digite sua senha"
+                    >
 
-                    <p id="mensagemErro"></p>
+                    <p id="erroSenha" class="mensagem-erro"></p>
 
                 </div>
 
-                <br><br>
+                <br>
 
                 <div class="botão-login">
                     <input id="botaoEnviar_id" type="submit" value="Login">
                 </div>
+
             </form>
 
             <script src="../JavaScript/login.js"></script>
-        </div>
 
+        </div>
     </section>
+
 </body>
 </html>
