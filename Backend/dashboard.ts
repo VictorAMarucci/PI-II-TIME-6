@@ -1,11 +1,8 @@
-//AUTOR:GUSTAVO MARTINS MISSAWA
+// AUTOR: GUSTAVO MARTINS MISSAWA
 
-const express = require("express");
-const app =express();
+import { Express, Request, Response } from 'express';
 
-app.use(express.json());
-
-  const demandas = [
+const demandas = [
     { prioridade: "Crítica", status: "Aberta", tipo: "Defeito", prazo: "2026-11-09" },
     { prioridade: "Alta", status: "Em andamento", tipo: "Tarefa", prazo: "2026-11-09" },
     { prioridade: "Média", status: "Concluída", tipo: "Melhoria", prazo: "2026-11-09" },
@@ -13,72 +10,123 @@ app.use(express.json());
     { prioridade: "Baixa", status: "Em revisão", tipo: "Documentação", prazo: "2026-11-09" }
 ];
 
+export function configurarRotasDashboard(app: Express) {
 
-app.get("/dashboard", (req, res) => {
-    
-  const total = demandas.length;
-    
-    const prioridade = {
-        Crítica: 0,
-        Alta: 0,
-        Média: 0,
-        Baixa: 0
-    };
+    app.get("/dashboard", (req: Request, res: Response) => {
 
-    const status = {
-        Aberta: 0,
-        Em_andamento: 0,
-        Em_revisão: 0,
-        Concluída: 0,
-        Cancelada: 0
-    };
+        const total = demandas.length;
 
-    const tipo = {
-        Tarefa: 0,
-        Defeito: 0,
-        Melhoria: 0,
-        Documentação: 0
-    };
+        const prioridade = {
+            Crítica: 0,
+            Alta: 0,
+            Média: 0,
+            Baixa: 0
+        };
 
-  const criticasEmAberto = [];
-  const proximasDoPrazo = [];
+        const status = {
+            Aberta: 0,
+            "Em andamento": 0,
+            "Em revisão": 0,
+            Concluída: 0,
+            Cancelada: 0
+        };
 
-  const hoje =  "2026-11-09";
-  const limite = "2026-11-12"; 
+        const tipo = {
+            Tarefa: 0,
+            Defeito: 0,
+            Melhoria: 0,
+            Documentação: 0
+        };
 
+        const criticasEmAberto: typeof demandas = [];
+        const proximasDoPrazo: typeof demandas = [];
 
-for (let i = 0; i < demandas.length; i++) {
-    const d = demandas[i];
- 
+        const dataAtual = new Date();
 
-    status[d.status] = status[d.status] + 1;
-    prioridade[d.prioridade] = prioridade[d.prioridade] + 1;
-    tipo[d.tipo] = tipo[d.tipo] + 1;
- 
-  
-    const emAberto = d.status !== "Concluída" && d.status !== "Cancelada";
- 
+        const ano = dataAtual.getFullYear();
+        const mes = String(dataAtual.getMonth() + 1).padStart(2, '0');
+        const dia = String(dataAtual.getDate()).padStart(2, '0');
 
-    if (emAberto && d.prioridade === "Crítica") {
-      criticasEmAberto.push(d);
-    }
-  
-    else if (emAberto && d.prazo !== null && d.prazo >= hoje && d.prazo <= limite) {
-      proximasDoPrazo.push(d);
-    }
+        const hoje = `${ano}-${mes}-${dia}`;
+
+        const dataLimite = new Date();
+        dataLimite.setDate(dataLimite.getDate() + 3);
+
+        const anoLimite = dataLimite.getFullYear();
+        const mesLimite = String(dataLimite.getMonth() + 1).padStart(2, '0');
+        const diaLimite = String(dataLimite.getDate()).padStart(2, '0');
+
+        const limite = `${anoLimite}-${mesLimite}-${diaLimite}`;
+
+        for (let i = 0; i < demandas.length; i++) {
+
+            const d = demandas[i];
+
+            // Contagem por status
+            if (d.status === "Aberta") {
+                status.Aberta++;
+            }
+            else if (d.status === "Em andamento") {
+                status["Em andamento"]++;
+            }
+            else if (d.status === "Em revisão") {
+                status["Em revisão"]++;
+            }
+            else if (d.status === "Concluída") {
+                status.Concluída++;
+            }
+            else if (d.status === "Cancelada") {
+                status.Cancelada++;
+            }
+
+            // Contagem por prioridade
+            if (d.prioridade === "Crítica") {
+                prioridade.Crítica++;
+            }
+            else if (d.prioridade === "Alta") {
+                prioridade.Alta++;
+            }
+            else if (d.prioridade === "Média") {
+                prioridade.Média++;
+            }
+            else if (d.prioridade === "Baixa") {
+                prioridade.Baixa++;
+            }
+
+            // Contagem por tipo
+            if (d.tipo === "Tarefa") {
+                tipo.Tarefa++;
+            }
+            else if (d.tipo === "Defeito") {
+                tipo.Defeito++;
+            }
+            else if (d.tipo === "Melhoria") {
+                tipo.Melhoria++;
+            }
+            else if (d.tipo === "Documentação") {
+                tipo.Documentação++;
+            }
+
+            const emAberto = d.status !== "Concluída" && d.status !== "Cancelada";
+
+            // Demandas críticas em aberto
+            if (emAberto && d.prioridade === "Crítica") {
+                criticasEmAberto.push(d);
+            }
+
+            // Demandas próximas do prazo
+            if (emAberto && d.prazo !== null && d.prazo >= hoje && d.prazo <= limite) {
+                proximasDoPrazo.push(d);
+            }
+        }
+
+        return res.status(200).json({
+            total,
+            status,
+            prioridade,
+            tipo,
+            criticasEmAberto,
+            proximasDoPrazo
+        });
+    });
 }
-
-  res.status(200).json({
-    total,
-    status,
-    prioridade,
-    tipo,
-    criticasEmAberto,
-    proximasDoPrazo
-  });
-});
-
-
-app.listen(3000, () => {
-    console.log("Servidor rodando!");
-});

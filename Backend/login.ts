@@ -30,7 +30,7 @@ const usuarios = [
 // GET - Listar usuários
 export function configurarRotasLogin(app: Express) {
 
-    app.get('/usuarios', (req, res) => {
+    app.get('/usuarios', (req: Request, res: Response) => {
 
         const usuariosSemSenha = usuarios.map(usuario => ({
             id: usuario.id,
@@ -43,7 +43,7 @@ export function configurarRotasLogin(app: Express) {
     });
 
     // POST - Realizar login
-    app.post('/login', (req, res) => {
+    app.post('/login', (req: Request, res: Response) => {
 
         const { email, senha } = req.body;
 

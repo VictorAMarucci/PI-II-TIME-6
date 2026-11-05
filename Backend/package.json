@@ -4,7 +4,8 @@
   "description": "- Eduardo Monteiro da Fonseca\r - Gustavo Martins Missawa\r - Leonardo Fiorini\r - Lucas da Mata Prado\r - Victor de Almeida Marucci\r # Informações Acadêmicas\r - Curso: Engenharia de Software\r - Componente Curricular: Projeto Integrador 2\r - Semestre/Ano: 2º semestre de 2026\r - Professora Orientadora: Renata Arantes",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node dist/server.js",
+    "build": "tsc"
   },
   "repository": {
     "type": "git",
