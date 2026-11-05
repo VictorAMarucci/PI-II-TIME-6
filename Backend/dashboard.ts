@@ -1,3 +1,5 @@
+//AUTOR:GUSTAVO MARTINS MISSAWA
+
 const express = require("express");
 const app =express();
 
@@ -38,8 +40,8 @@ app.get("/dashboard", (req, res) => {
         Documentação: 0
     };
 
-  const criticasEmAberto: [];
-  const proximasDoPrazo: [];
+  const criticasEmAberto = [];
+  const proximasDoPrazo = [];
 
   const hoje =  "2026-11-09";
   const limite = "2026-11-12"; 
@@ -49,9 +51,9 @@ for (let i = 0; i < demandas.length; i++) {
     const d = demandas[i];
  
 
-    porStatus[d.status] = porStatus[d.status] + 1;
-    porPrioridade[d.prioridade] = porPrioridade[d.prioridade] + 1;
-    porTipo[d.tipo] = porTipo[d.tipo] + 1;
+    status[d.status] = status[d.status] + 1;
+    prioridade[d.prioridade] = prioridade[d.prioridade] + 1;
+    tipo[d.tipo] = tipo[d.tipo] + 1;
  
   
     const emAberto = d.status !== "Concluída" && d.status !== "Cancelada";
