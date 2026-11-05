@@ -11,10 +11,10 @@ app.use(express.json());
     { prioridade: "Baixa", status: "Em revisão", tipo: "Documentação", prazo: "2026-11-09" }
 ];
 
-  const DIAS_PRAZO_PROXIMO = 7;
 
 app.get("/dashboard", (req, res) => {
-    const total = demandas.length;
+    
+  const total = demandas.length;
     
     const prioridade = {
         Crítica: 0,
@@ -37,9 +37,8 @@ app.get("/dashboard", (req, res) => {
         Melhoria: 0,
         Documentação: 0
     };
-}
 
-  const criticasEmAberto:  [];
+  const criticasEmAberto: [];
   const proximasDoPrazo: [];
 
   const hoje =  "2026-11-09";
