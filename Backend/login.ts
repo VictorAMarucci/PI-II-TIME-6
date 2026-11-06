@@ -3,7 +3,7 @@
 import { Express, Request, Response } from 'express';
 
 // Lista temporária de usuários
-const usuarios = [
+export const usuarios = [
     {
         id: 1,
         nome: 'Lucas',

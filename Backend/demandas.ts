@@ -67,7 +67,7 @@ export function configurarRotasDemandas(app: Express) {
             });
         }
 
-        let responsavelId = null;
+        let responsavelId: number | null = null;
 
         if (responsavel !== undefined && responsavel !== null && responsavel !== '') {
             responsavelId = Number(responsavel);
