@@ -12,37 +12,41 @@ const responsavel = document.querySelector('[name="responsavel"]');
 const prazo = document.querySelector('[name="prazo"]');
 
 status.value = "aberta";
-
 status.disabled = true;
 
+function mostrarErro(campo, mensagem) {
+    campo.classList.add("campo-erro");
+    let erro = campo.nextElementSibling;
+    if (!erro || !erro.classList.contains("mensagem-erro")) {
+        erro = document.createElement("div");
+        erro.classList.add("mensagem-erro");
+        campo.insertAdjacentElement("afterend", erro);
+    }
+    erro.textContent = mensagem;
+}
+function limparErro(campo) {
+    campo.classList.remove("campo-erro");
+    const erro = campo.nextElementSibling;
+    if (erro && erro.classList.contains("mensagem-erro")) {
+        erro.remove();
+    }
+}
 formulario.addEventListener("submit", function (evento) {
-
     evento.preventDefault();
+    let formularioValido = true;
+    const campos = [titulo, descricao, projeto, prazo];
 
-    if (titulo.value.trim() === "") {
-        alert("Informe o título da demanda.");
-        titulo.focus();
+    campos.forEach(function (campo) {
+        if (campo.value.trim() === "") {
+            mostrarErro(campo, "É necessário preencher este campo.");
+            formularioValido = false;
+        } else {
+            limparErro(campo);
+        }
+    });
+    if (!formularioValido) {
         return;
     }
-
-    if (descricao.value.trim() === "") {
-        alert("Informe a descrição da demanda.");
-        descricao.focus();
-        return;
-    }
-
-    if (projeto.value === "") {
-        alert("Selecione um projeto.");
-        projeto.focus();
-        return;
-    }
-
-    if (prazo.value === "") {
-        alert("Informe o prazo de finalização.");
-        prazo.focus();
-        return;
-    }
-
     const demanda = {
         titulo: titulo.value.trim(),
         descricao: descricao.value.trim(),
@@ -55,12 +59,29 @@ formulario.addEventListener("submit", function (evento) {
         dataCriacao: new Date().toISOString(),
         dataAtualizacao: new Date().toISOString()
     };
-
     console.log("Demanda cadastrada:", demanda);
-
     alert("Demanda cadastrada com sucesso!");
-  
     formulario.reset();
-
     status.value = "aberta";
+});
+const campos = [titulo, descricao, projeto, prazo];
+
+campos.forEach(function (campo) {
+    campo.addEventListener("input", function () {
+        if (campo.value.trim() !== "") {
+            limparErro(campo);
+        }
+    });
+    campo.addEventListener("change", function () {
+        if (campo.value.trim() !== "") {
+            limparErro(campo);
+        }
+    });
+});
+formulario.addEventListener("reset", function () {
+    setTimeout(function () {
+        campos.forEach(function (campo) {
+            limparErro(campo);
+        });
+    }, 0);
 });
