@@ -77,7 +77,9 @@ if (usuario.value.trim() === "") {
         return;
     }
 
-    alert("Login Realizado com Sucesso!");
+    // REDIRECIONAR PARA O DASHBOARD
+
+    window.location.href = "dashboard.html";
 
 });
 
