@@ -127,6 +127,99 @@ export function configurarRotasDemandas(app: Express) {
         });
     });
 
+    // app.get demandas (listagem com filtros e busca) AUTOR:Eduardo Monteiro de Castro da Fonseca
+   
+    app.get('/demandas', (req: Request, res: Response) => {
+
+        const busca = String(req.query.busca || '').trim().toLowerCase();
+        const status = String(req.query.status || '').trim().toLowerCase();
+        const prioridade = String(req.query.prioridade || '').trim().toLowerCase();
+        const tipo = String(req.query.tipo || '').trim().toLowerCase();
+        const projeto = String(req.query.projeto || '').trim();
+        const responsavel = String(req.query.responsavel || '').trim();
+
+       
+        if (projeto !== '' && isNaN(Number(projeto))) {
+            return res.status(400).json({
+                mensagem: 'Projeto inválido.'
+            });
+        }
+
+        if (responsavel !== '' && isNaN(Number(responsavel))) {
+            return res.status(400).json({
+                mensagem: 'Responsável inválido.'
+            });
+        }
+
+       
+        const resultado: any[] = [];
+
+        for (let i = 0; i < demandas.length; i++) {
+
+            const d = demandas[i];
+            let passa = true;
+
+            if (status !== '' && d.status.toLowerCase() !== status) {
+                passa = false;
+            }
+
+            if (prioridade !== '' && d.prioridade.toLowerCase() !== prioridade) {
+                passa = false;
+            }
+
+            if (tipo !== '' && d.tipo.toLowerCase() !== tipo) {
+                passa = false;
+            }
+
+            if (projeto !== '' && d.projeto !== Number(projeto)) {
+                passa = false;
+            }
+
+            if (responsavel !== '' && d.responsavel !== Number(responsavel)) {
+                passa = false;
+            }
+
+            if (busca !== '') {
+                const noTitulo = d.titulo.toLowerCase().includes(busca);
+                const naDescricao = d.descricao.toLowerCase().includes(busca);
+
+                if (!noTitulo && !naDescricao) {
+                    passa = false;
+                }
+            }
+
+            if (passa) {
+
+                const projetoEncontrado = projetos.find(p => p.id === d.projeto);
+                const usuarioEncontrado = usuarios.find(u => u.id === d.responsavel);
+
+                let nomeProjeto: string | null = null;
+                if (projetoEncontrado) {
+                    nomeProjeto = projetoEncontrado.nome;
+                }
+
+                let nomeResponsavel: string | null = null;
+                if (usuarioEncontrado) {
+                    nomeResponsavel = usuarioEncontrado.nome;
+                }
+
+                resultado.push({
+                    id: d.id,
+                    titulo: d.titulo,
+                    tipo: d.tipo,
+                    prioridade: d.prioridade,
+                    status: d.status,
+                    projeto: nomeProjeto,
+                    responsavel: nomeResponsavel,
+                    dataCriacao: d.dataCriacao,
+                    prazoFinalizacao: d.prazoFinalizacao
+                });
+            }
+        }
+
+        return res.status(200).json(resultado);
+    });
+
     //Funcao app.get demandas id feita por Victor Marucci
     app.get('/demandas/:id', (req: Request, res: Response) => {
 
