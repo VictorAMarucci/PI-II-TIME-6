@@ -39,13 +39,91 @@
                     <td id="atualizadaEm"></td>
                     <td id="prazo"></td>
                     <td>
-                        <a href="listagem_de_demandas.html">
-                            Voltar para a listagem
-                        </a>
-                    </td>
-                </tr>
-            </table>
+                    <button type="button" class="botao" id="botaoEditar">
+                         Editar demanda
+                    </button>
 
+                    <br><br>
+
+                     <a href="listagem_de_demandas.html">
+                        Voltar para a listagem
+                    </a>
+                </td>
+            </table>
+                    <!-- FORMULÁRIO DE EDIÇÃO DA DEMANDA -->
+                    <section id="secaoEdicao" hidden>
+
+                        <h2>Editar demanda</h2>
+
+                        <form id="formEdicao">
+
+                            <label for="edicaoTitulo">Título:</label>
+                            <input type="text" id="edicaoTitulo" required>
+
+                            <br><br>
+
+                            <label for="edicaoDescricao">Descrição:</label>
+                            <textarea id="edicaoDescricao" required></textarea>
+
+                            <br><br>
+
+                            <label for="edicaoTipo">Tipo:</label>
+                            <select id="edicaoTipo" required>
+                                <option value="Tarefa">Tarefa</option>
+                                <option value="Defeito">Defeito</option>
+                                <option value="Melhoria">Melhoria</option>
+                                <option value="Documentação">Documentação</option>
+                            </select>
+
+                            <br><br>
+
+                            <label for="edicaoPrioridade">Prioridade:</label>
+                            <select id="edicaoPrioridade" required>
+                                <option value="Baixa">Baixa</option>
+                                <option value="Média">Média</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Crítica">Crítica</option>
+                            </select>
+
+                            <br><br>
+
+                            <label for="edicaoStatus">Status:</label>
+                            <input type="text" id="edicaoStatus" required>
+
+                            <br><br>
+
+                            <label for="edicaoProjeto">Projeto:</label>
+                            <select id="edicaoProjeto" required>
+                                <option value="1">Projeto 1</option>
+                                <option value="2">Projeto 2</option>
+                                <option value="3">Projeto 3</option>
+                            </select>
+
+                            <br><br>
+
+                            <label for="edicaoResponsavel">ID do responsável:</label>
+                            <input type="number" id="edicaoResponsavel" min="1">
+
+                            <br><br>
+
+                            <label for="edicaoPrazo">Prazo:</label>
+                            <input type="date" id="edicaoPrazo">
+
+                            <br><br>
+
+                            <button type="submit" class="botao">
+                                Salvar alterações
+                            </button>
+
+                            <button type="button" class="botao" id="botaoCancelarEdicao">
+                                Cancelar
+                            </button>
+
+                        </form>
+
+                        <p id="mensagemEdicao"></p>
+
+                    </section>
                         <!-- SEÇÃO DE COMENTÁRIOS -->
             <section id="secaoComentarios">
 

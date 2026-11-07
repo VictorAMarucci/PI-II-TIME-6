@@ -4,6 +4,8 @@
 // Recuperar o ID da demanda pela URL
 const parametros = new URLSearchParams(window.location.search);
 const idDemanda = Number(parametros.get("id"));
+// Armazena os dados da demanda carregada
+let demandaAtual = null;
 
 
 async function carregarDemanda() {
@@ -26,6 +28,8 @@ async function carregarDemanda() {
 
     // Converte a resposta para JSON
     const demandaEncontrada = await resposta.json();
+    // Guardar os dados para utilizar na edição
+    demandaAtual = demandaEncontrada;
 
     // Preenche o título
     document.getElementById("tituloDemanda").textContent =
@@ -264,6 +268,128 @@ formularioComentario.addEventListener("submit", async function(event) {
     }
 });
 
+// Recuperar os elementos do formulário de edição
+const botaoEditar = document.getElementById("botaoEditar");
+const secaoEdicao = document.getElementById("secaoEdicao");
+
+
+// Abrir o formulário e preencher os campos
+botaoEditar.addEventListener("click", function() {
+
+    // Verificar se os dados da demanda foram carregados
+    if (!demandaAtual) {
+        return;
+    }
+
+    // Preencher os campos com os dados atuais
+    document.getElementById("edicaoTitulo").value =
+        demandaAtual.titulo;
+
+    document.getElementById("edicaoDescricao").value =
+        demandaAtual.descricao;
+
+    document.getElementById("edicaoTipo").value =
+        demandaAtual.tipo;
+
+    document.getElementById("edicaoPrioridade").value =
+        demandaAtual.prioridade;
+
+    document.getElementById("edicaoStatus").value =
+        demandaAtual.status;
+
+    document.getElementById("edicaoProjeto").value =
+        demandaAtual.projeto;
+
+    document.getElementById("edicaoResponsavel").value =
+        demandaAtual.responsavel ?? "";
+
+    document.getElementById("edicaoPrazo").value =
+        demandaAtual.prazoFinalizacao ?? "";
+
+    // Exibir o formulário
+    secaoEdicao.hidden = false;
+});
+
+// Recuperar o formulário de edição
+const formularioEdicao = document.getElementById("formEdicao");
+const mensagemEdicao = document.getElementById("mensagemEdicao");
+
+// Enviar as alterações da demanda
+formularioEdicao.addEventListener("submit", async function(event) {
+
+    // Impedir o recarregamento da página
+    event.preventDefault();
+
+    // Montar o objeto com os novos dados
+    const demandaAtualizada = {
+        titulo: document.getElementById("edicaoTitulo").value.trim(),
+        descricao: document.getElementById("edicaoDescricao").value.trim(),
+        tipo: document.getElementById("edicaoTipo").value,
+        prioridade: document.getElementById("edicaoPrioridade").value,
+        status: document.getElementById("edicaoStatus").value.trim(),
+        projeto: Number(document.getElementById("edicaoProjeto").value),
+        responsavel: document.getElementById("edicaoResponsavel").value === ""
+            ? ""
+            : Number(document.getElementById("edicaoResponsavel").value),
+        prazoFinalizacao: document.getElementById("edicaoPrazo").value
+    };
+
+    try {
+
+        // Enviar os dados para o backend utilizando PUT
+        const resposta = await fetch(
+            `http://localhost:3000/demandas/${idDemanda}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(demandaAtualizada)
+            }
+        );
+
+        // Interpretar a resposta
+        const dados = await resposta.json();
+
+        // Verificar se houve algum erro
+        if (!resposta.ok) {
+            mensagemEdicao.textContent =
+                dados.error || "Erro ao atualizar demanda.";
+            return;
+        }
+
+        // Exibir mensagem de sucesso
+        mensagemEdicao.textContent =
+            dados.mensagem || "Demanda atualizada com sucesso!";
+
+        // Fechar o formulário
+        document.getElementById("secaoEdicao").hidden = true;
+
+        // Atualizar os dados exibidos na página
+        await carregarDemanda();
+
+    } catch (erro) {
+
+        mensagemEdicao.textContent =
+            "Não foi possível conectar ao servidor.";
+
+        console.error("Erro ao atualizar demanda:", erro);
+    }
+});
+
+// Recuperar o botão Cancelar
+const botaoCancelarEdicao =
+    document.getElementById("botaoCancelarEdicao");
+
+// Cancelar a edição
+botaoCancelarEdicao.addEventListener("click", function() {
+
+    // Fechar o formulário
+    document.getElementById("secaoEdicao").hidden = true;
+
+    // Limpar a mensagem
+    mensagemEdicao.textContent = "";
+});
 
 // Executar o carregamento inicial da demanda
 carregarDemanda();

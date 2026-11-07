@@ -1,4 +1,6 @@
+
 // Autor: Leonardo Fiorini
+// Integração com o backend
 
 const formulario = document.querySelector("form");
 
@@ -14,28 +16,41 @@ const prazo = document.querySelector('[name="prazo"]');
 status.value = "aberta";
 status.disabled = true;
 
+// Função para mostrar erro
 function mostrarErro(campo, mensagem) {
     campo.classList.add("campo-erro");
+
     let erro = campo.nextElementSibling;
+
     if (!erro || !erro.classList.contains("mensagem-erro")) {
         erro = document.createElement("div");
         erro.classList.add("mensagem-erro");
         campo.insertAdjacentElement("afterend", erro);
     }
+
     erro.textContent = mensagem;
 }
+
+// Função para limpar erro
 function limparErro(campo) {
     campo.classList.remove("campo-erro");
+
     const erro = campo.nextElementSibling;
+
     if (erro && erro.classList.contains("mensagem-erro")) {
         erro.remove();
     }
 }
-formulario.addEventListener("submit", function (evento) {
+
+// Envio do formulário para o backend
+formulario.addEventListener("submit", async function (evento) {
     evento.preventDefault();
+
     let formularioValido = true;
+
     const campos = [titulo, descricao, projeto, prazo];
 
+    // Validação dos campos obrigatórios
     campos.forEach(function (campo) {
         if (campo.value.trim() === "") {
             mostrarErro(campo, "É necessário preencher este campo.");
@@ -44,26 +59,53 @@ formulario.addEventListener("submit", function (evento) {
             limparErro(campo);
         }
     });
+
     if (!formularioValido) {
         return;
     }
+
+    // Monta o objeto que será enviado ao backend
     const demanda = {
         titulo: titulo.value.trim(),
         descricao: descricao.value.trim(),
         tipo: tipo.value,
         prioridade: prioridade.value,
-        status: "aberta",
-        projeto: projeto.value,
+        projeto: Number(projeto.value),
         responsavel: responsavel.value,
-        prazo: prazo.value,
-        dataCriacao: new Date().toISOString(),
-        dataAtualizacao: new Date().toISOString()
+        prazoFinalizacao: prazo.value
     };
-    console.log("Demanda cadastrada:", demanda);
-    alert("Demanda cadastrada com sucesso!");
-    formulario.reset();
-    status.value = "aberta";
+
+    try {
+        const resposta = await fetch("http://localhost:3000/demandas", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(demanda)
+        });
+
+        const dados = await resposta.json();
+
+        // Verifica se o cadastro foi realizado
+        if (!resposta.ok) {
+            alert(dados.mensagem || "Erro ao cadastrar demanda.");
+            return;
+        }
+
+        alert(dados.mensagem);
+
+        formulario.reset();
+
+        // Restaura o status após limpar o formulário
+        status.value = "aberta";
+
+    } catch (erro) {
+        console.error("Erro ao cadastrar demanda:", erro);
+        alert("Não foi possível conectar ao servidor.");
+    }
 });
+
+// Validação enquanto o usuário preenche os campos
 const campos = [titulo, descricao, projeto, prazo];
 
 campos.forEach(function (campo) {
@@ -72,12 +114,15 @@ campos.forEach(function (campo) {
             limparErro(campo);
         }
     });
+
     campo.addEventListener("change", function () {
         if (campo.value.trim() !== "") {
             limparErro(campo);
         }
     });
 });
+
+// Limpa as mensagens de erro ao resetar o formulário
 formulario.addEventListener("reset", function () {
     setTimeout(function () {
         campos.forEach(function (campo) {

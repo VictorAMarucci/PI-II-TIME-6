@@ -1,62 +1,8 @@
-//Autor:Eduardo Monteiro de Castro da Fonseca
-// dados fixos por enquanto, backend ainda nao foi feito
-window.demandas = [
-    {
-        id: 1,
-        titulo: "Corrigir tela de login",
-        descricao: "A tela de login atual está com um bug onde ela faz uma cadastracao dupla no banco de dados",
-        tipo: "Defeito",
-        prioridade: "Alta",
-        status: "Em andamento",
-        projeto: "Projeto 1",
-        responsavel: "Joao",
-        criadaEm: "12/09/2026",
-        atualizadaEm: "14/09/2026",
-        prazo: "15/09/2026"
-    },
 
-    {
-        id: 2,
-        titulo: "Erro ao filtrar demandas",
-        descricao: "O sistema apresenta um erro ao realizar filtros na listagem de demandas.",
-        tipo: "Defeito",
-        prioridade: "Critica",
-        status: "Aberta",
-        projeto: "Projeto 1",
-        responsavel: "Carlos",
-        criadaEm: "10/09/2026",
-        atualizadaEm: "10/09/2026",
-        prazo: "20/09/2026"
-    },
+// Autor original: Eduardo Monteiro de Castro da Fonseca
+// Integração com o backend
 
-    {
-        id: 3,
-        titulo: "Ajustar layout do dashboard",
-        descricao: "Melhorar a organização visual dos elementos apresentados no dashboard.",
-        tipo: "Melhoria",
-        prioridade: "Media",
-        status: "Em andamento",
-        projeto: "Projeto 1",
-        responsavel: "Ana",
-        criadaEm: "05/09/2026",
-        atualizadaEm: "08/09/2026",
-        prazo: "25/09/2026"
-    },
-
-    {
-        id: 4,
-        titulo: "Documentar API",
-        descricao: "Criar a documentação dos endpoints utilizados pela API do sistema.",
-        tipo: "Documentacao",
-        prioridade: "Media",
-        status: "Aberta",
-        projeto: "Projeto 1",
-        responsavel: "Cesar",
-        criadaEm: "28/08/2026",
-        atualizadaEm: "30/08/2026",
-        prazo: "30/09/2026"
-    }
-];
+let demandas = [];
 
 const corpoTabela = document.getElementById("corpoTabela");
 const mensagemVazia = document.getElementById("mensagemVazia");
@@ -64,11 +10,64 @@ const campoBusca = document.getElementById("campoBusca");
 const botaoLimpar = document.getElementById("botaoLimpar");
 const campoOrdenar = document.getElementById("campoOrdenar");
 
-// monta a tabela a partir das demandas
-function mostrarDemandas(lista) {
+// Converte datas do backend (AAAA-MM-DD) para DD/MM/AAAA
+function formatarData(data) {
+    if (!data) {
+        return "Não definido";
+    }
 
+    const partes = data.substring(0, 10).split("-");
+
+    if (partes.length !== 3) {
+        return data;
+    }
+
+    return partes[2] + "/" + partes[1] + "/" + partes[0];
+}
+
+// Busca as demandas cadastradas no backend
+async function carregarDemandas() {
+    try {
+        const resposta = await fetch("http://localhost:3000/demandas");
+
+        if (!resposta.ok) {
+            throw new Error("Erro ao consultar demandas: " + resposta.status);
+        }
+
+        const dados = await resposta.json();
+
+        // Adapta os nomes dos campos retornados pelo backend
+        demandas = dados.map(function (d) {
+            return {
+                id: d.id,
+                titulo: d.titulo,
+                descricao: d.descricao,
+                tipo: d.tipo,
+                prioridade: d.prioridade,
+                status: d.status,
+                projeto: d.projeto || "Não definido",
+                responsavel: d.responsavel || "Sem responsável",
+                criadaEm: formatarData(d.dataCriacao),
+                prazo: formatarData(d.prazoFinalizacao)
+            };
+        });
+
+        window.demandas = demandas;
+
+        buscar();
+
+    } catch (erro) {
+        console.error("Erro ao carregar demandas:", erro);
+        mensagemVazia.textContent = "Não foi possível carregar as demandas.";
+        mensagemVazia.style.display = "block";
+    }
+}
+
+// Monta a tabela a partir das demandas
+function mostrarDemandas(lista) {
     if (lista.length === 0) {
         corpoTabela.innerHTML = "";
+        mensagemVazia.textContent = "Nenhuma demanda encontrada.";
         mensagemVazia.style.display = "block";
         return;
     }
@@ -78,7 +77,6 @@ function mostrarDemandas(lista) {
     let textoDaTabela = "";
 
     for (let i = 0; i < lista.length; i++) {
-
         const demanda = lista[i];
 
         textoDaTabela += "<tr>";
@@ -97,31 +95,44 @@ function mostrarDemandas(lista) {
     corpoTabela.innerHTML = textoDaTabela;
 }
 
-// converte uma data no formato dd/mm/aaaa pra um valor que da pra comparar
+// Converte DD/MM/AAAA para um objeto Date
 function converterData(data) {
+    if (!data || data === "Não definido") {
+        return new Date(9999, 0, 1);
+    }
+
     const partes = data.split("/");
-    const dia = partes[0];
-    const mes = partes[1];
-    const ano = partes[2];
-    return new Date(ano + "-" + mes + "-" + dia);
+
+    return new Date(
+        Number(partes[2]),
+        Number(partes[1]) - 1,
+        Number(partes[0])
+    );
 }
 
-// peso de cada prioridade que é usado na hora de ordenar
+// Normaliza textos para comparar prioridades com ou sem acento
+function normalizarTexto(texto) {
+    return texto.normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+}
+
+// Peso de cada prioridade
 const pesoPrioridade = {
-    "Critica": 4,
-    "Alta": 3,
-    "Media": 2,
-    "Baixa": 1
+    "critica": 4,
+    "alta": 3,
+    "media": 2,
+    "baixa": 1
 };
 
-// recebe uma lista de demandas e devolve ela ordenada pelo criterio escolhido
+// Ordena a lista pelo critério escolhido
 function ordenarLista(lista, criterio) {
-
-    const listaOrdenada = lista.slice(); // copia a lista sem alterar a original
+    const listaOrdenada = lista.slice();
 
     if (criterio === "prioridade") {
         listaOrdenada.sort(function (a, b) {
-            return pesoPrioridade[b.prioridade] - pesoPrioridade[a.prioridade];
+            return pesoPrioridade[normalizarTexto(b.prioridade)] -
+                pesoPrioridade[normalizarTexto(a.prioridade)];
         });
     }
 
@@ -146,15 +157,13 @@ function ordenarLista(lista, criterio) {
     return listaOrdenada;
 }
 
-// filtra pelo titulo conforme o usuario digita e ja ordena o resultado
+// Busca pelo título e ordena o resultado
 function buscar() {
-
     const texto = campoBusca.value.toLowerCase();
 
     const demandasEncontradas = [];
 
     for (let i = 0; i < demandas.length; i++) {
-
         const demanda = demandas[i];
         const titulo = demanda.titulo.toLowerCase();
 
@@ -163,13 +172,15 @@ function buscar() {
         }
     }
 
-    const demandasOrdenadas = ordenarLista(demandasEncontradas, campoOrdenar.value);
+    const demandasOrdenadas = ordenarLista(
+        demandasEncontradas,
+        campoOrdenar.value
+    );
 
     mostrarDemandas(demandasOrdenadas);
 }
 
 campoBusca.addEventListener("input", buscar);
-
 campoOrdenar.addEventListener("change", buscar);
 
 botaoLimpar.addEventListener("click", function () {
@@ -178,4 +189,5 @@ botaoLimpar.addEventListener("click", function () {
     mostrarDemandas(demandas);
 });
 
-mostrarDemandas(demandas);
+// Inicializa a listagem
+carregarDemandas();

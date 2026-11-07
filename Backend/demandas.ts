@@ -127,6 +127,142 @@ export function configurarRotasDemandas(app: Express) {
         });
     });
 
+    
+    // Autor: Lucas da mata Prado
+    // Editar uma demanda existente
+    app.put('/demandas/:id', (req: Request, res: Response) => {
+
+        const id = Number(req.params.id);
+
+        // Validar ID
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                mensagem: 'ID inválido.'
+            });
+        }
+
+        // Procurar demanda
+        const demandaEncontrada = demandas.find(d => d.id === id);
+
+        if (!demandaEncontrada) {
+            return res.status(404).json({
+                mensagem: 'Demanda não encontrada.'
+            });
+        }
+
+        const {
+            titulo,
+            descricao,
+            tipo,
+            prioridade,
+            projeto,
+            responsavel,
+            prazoFinalizacao,
+            status
+        } = req.body;
+
+        // Validar campos obrigatórios
+        if (
+            typeof titulo !== 'string' || !titulo.trim() ||
+            typeof descricao !== 'string' || !descricao.trim() ||
+            !tipo || !prioridade || !projeto ||
+            typeof status !== 'string' || !status.trim()
+        ) {
+            return res.status(400).json({
+                mensagem: 'Preencha todos os campos obrigatórios.'
+            });
+        }
+
+        // Validar tipo
+        if (
+            !['Tarefa', 'Defeito', 'Melhoria', 'Documentação'].includes(tipo)
+        ) {
+            return res.status(400).json({
+                mensagem: 'Tipo de demanda inválido.'
+            });
+        }
+
+        // Validar prioridade
+        if (
+            !['Crítica', 'Alta', 'Média', 'Baixa'].includes(prioridade)
+        ) {
+            return res.status(400).json({
+                mensagem: 'Prioridade inválida.'
+            });
+        }
+
+        // Validar projeto
+        const projetoId = Number(projeto);
+        const projetoEncontrado = projetos.find(p => p.id === projetoId);
+
+        if (!projetoEncontrado) {
+            return res.status(400).json({
+                mensagem: 'Projeto não encontrado.'
+            });
+        }
+
+        // Validar responsável
+        let responsavelId: number | null = null;
+
+        if (responsavel !== undefined && responsavel !== null && responsavel !== '') {
+            responsavelId = Number(responsavel);
+
+            const usuarioEncontrado = usuarios.find(
+                u => u.id === responsavelId
+            );
+
+            if (!Number.isInteger(responsavelId) || !usuarioEncontrado) {
+                return res.status(400).json({
+                    mensagem: 'Responsável não encontrado.'
+                });
+            }
+        }
+
+        // Validar prazo
+        let prazo = null;
+
+        if (prazoFinalizacao !== undefined && prazoFinalizacao !== null && prazoFinalizacao !== '') {
+            if (
+                typeof prazoFinalizacao !== 'string' ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(prazoFinalizacao)
+            ) {
+                return res.status(400).json({
+                    mensagem: 'Prazo inválido. Utilize AAAA-MM-DD.'
+                });
+            }
+
+            const data = new Date(prazoFinalizacao + 'T00:00:00Z');
+
+            if (
+                isNaN(data.getTime()) ||
+                data.toISOString().substring(0, 10) !== prazoFinalizacao
+            ) {
+                return res.status(400).json({
+                    mensagem: 'Data de finalização inválida.'
+                });
+            }
+
+            prazo = prazoFinalizacao;
+        }
+
+        // Atualizar os dados da demanda
+        demandaEncontrada.titulo = titulo.trim();
+        demandaEncontrada.descricao = descricao.trim();
+        demandaEncontrada.tipo = tipo;
+        demandaEncontrada.prioridade = prioridade;
+        demandaEncontrada.projeto = projetoId;
+        demandaEncontrada.responsavel = responsavelId;
+        demandaEncontrada.prazoFinalizacao = prazo;
+        demandaEncontrada.status = status.trim();
+        demandaEncontrada.ultimaAtualizacao = new Date().toISOString();
+
+        return res.status(200).json({
+            mensagem: 'Demanda atualizada com sucesso!',
+            demanda: demandaEncontrada
+        });
+    });
+
+
     // app.get demandas (listagem com filtros e busca) AUTOR:Eduardo Monteiro de Castro da Fonseca
    
     app.get('/demandas', (req: Request, res: Response) => {
