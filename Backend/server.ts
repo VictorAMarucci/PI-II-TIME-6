@@ -1,4 +1,4 @@
-
+// Autor: Lucas da Mata Prado
 import express from 'express';
 import cors from "cors";
 import { configurarRotasLogin } from './login';
