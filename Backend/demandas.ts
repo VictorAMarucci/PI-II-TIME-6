@@ -8,7 +8,138 @@ const projetos = [
     { id: 3, nome: 'Projeto 3' }
 ];
 
-const demandas: any[] = [];
+const demandas: any[] = [
+    {
+        id: 1,
+        titulo: 'Corrigir falha no login',
+        descricao: 'Sistema permite acesso com senha incorreta.',
+        tipo: 'Defeito',
+        prioridade: 'Crítica',
+        projeto: 1,
+        responsavel: 1,
+        status: 'aberta',
+        dataCriacao: '2026-11-01T10:00:00.000Z',
+        ultimaAtualizacao: '2026-11-01T10:00:00.000Z',
+        prazoFinalizacao: '2026-11-09'
+    },
+    {
+        id: 2,
+        titulo: 'Implementar recuperação de senha',
+        descricao: 'Adicionar funcionalidade para recuperar senha.',
+        tipo: 'Tarefa',
+        prioridade: 'Alta',
+        projeto: 1,
+        responsavel: 2,
+        status: 'andamento',
+        dataCriacao: '2026-11-02T10:00:00.000Z',
+        ultimaAtualizacao: '2026-11-03T10:00:00.000Z',
+        prazoFinalizacao: '2026-11-10'
+    },
+    {
+        id: 3,
+        titulo: 'Melhorar desempenho da listagem',
+        descricao: 'Otimizar carregamento das demandas.',
+        tipo: 'Melhoria',
+        prioridade: 'Média',
+        projeto: 2,
+        responsavel: 3,
+        status: 'revisao',
+        dataCriacao: '2026-11-02T11:00:00.000Z',
+        ultimaAtualizacao: '2026-11-05T11:00:00.000Z',
+        prazoFinalizacao: '2026-11-12'
+    },
+    {
+        id: 4,
+        titulo: 'Documentar rotas de usuários',
+        descricao: 'Criar documentação das rotas da API.',
+        tipo: 'Documentação',
+        prioridade: 'Baixa',
+        projeto: 3,
+        responsavel: null,
+        status: 'aberta',
+        dataCriacao: '2026-11-03T09:00:00.000Z',
+        ultimaAtualizacao: '2026-11-03T09:00:00.000Z',
+        prazoFinalizacao: '2026-11-20'
+    },
+    {
+        id: 5,
+        titulo: 'Corrigir erro ao salvar comentários',
+        descricao: 'Comentários não são registrados corretamente.',
+        tipo: 'Defeito',
+        prioridade: 'Crítica',
+        projeto: 2,
+        responsavel: 2,
+        status: 'andamento',
+        dataCriacao: '2026-11-03T12:00:00.000Z',
+        ultimaAtualizacao: '2026-11-04T12:00:00.000Z',
+        prazoFinalizacao: '2026-11-08'
+    },
+    {
+        id: 6,
+        titulo: 'Criar tela de relatórios',
+        descricao: 'Desenvolver tela para visualizar relatórios.',
+        tipo: 'Tarefa',
+        prioridade: 'Média',
+        projeto: 3,
+        responsavel: 1,
+        status: 'concluida',
+        dataCriacao: '2026-10-25T10:00:00.000Z',
+        ultimaAtualizacao: '2026-11-02T10:00:00.000Z',
+        prazoFinalizacao: '2026-11-05'
+    },
+    {
+        id: 7,
+        titulo: 'Adicionar filtro por responsável',
+        descricao: 'Permitir filtrar demandas pelo responsável.',
+        tipo: 'Melhoria',
+        prioridade: 'Alta',
+        projeto: 1,
+        responsavel: 3,
+        status: 'revisao',
+        dataCriacao: '2026-11-04T08:00:00.000Z',
+        ultimaAtualizacao: '2026-11-06T08:00:00.000Z',
+        prazoFinalizacao: '2026-11-11'
+    },
+    {
+        id: 8,
+        titulo: 'Atualizar documentação do projeto',
+        descricao: 'Revisar instruções de instalação e utilização.',
+        tipo: 'Documentação',
+        prioridade: 'Baixa',
+        projeto: 2,
+        responsavel: 1,
+        status: 'cancelada',
+        dataCriacao: '2026-10-28T14:00:00.000Z',
+        ultimaAtualizacao: '2026-11-01T14:00:00.000Z',
+        prazoFinalizacao: '2026-11-15'
+    },
+    {
+        id: 9,
+        titulo: 'Corrigir validação de cadastro',
+        descricao: 'Impedir cadastro com informações inválidas.',
+        tipo: 'Defeito',
+        prioridade: 'Alta',
+        projeto: 3,
+        responsavel: null,
+        status: 'aberta',
+        dataCriacao: '2026-11-05T09:00:00.000Z',
+        ultimaAtualizacao: '2026-11-05T09:00:00.000Z',
+        prazoFinalizacao: '2026-11-07'
+    },
+    {
+        id: 10,
+        titulo: 'Implementar notificações de demandas',
+        descricao: 'Enviar notificações sobre alterações de status.',
+        tipo: 'Tarefa',
+        prioridade: 'Média',
+        projeto: 2,
+        responsavel: 2,
+        status: 'andamento',
+        dataCriacao: '2026-11-06T10:00:00.000Z',
+        ultimaAtualizacao: '2026-11-06T10:00:00.000Z',
+        prazoFinalizacao: '2026-11-18'
+    }
+];
 
 // Preparar o array de comentarios - Victor Marucci
 const comentarios: any[] = [];
