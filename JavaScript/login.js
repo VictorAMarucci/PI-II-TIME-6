@@ -1,4 +1,3 @@
-
 // Autor: Lucas da Mata
 
 const formulario = document.getElementById("formlogin");
@@ -21,8 +20,8 @@ function removerErro(campo, elementoErro) {
     elementoErro.textContent = "";
 }
 
-// Validação do formulário
-formulario.addEventListener("submit", function(event) {
+// Validação do formulário e integração com o backend
+formulario.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
@@ -30,21 +29,21 @@ formulario.addEventListener("submit", function(event) {
 
     // VALIDAÇÃO DO E-MAIL
 
-if (usuario.value.trim() === "") {
+    if (usuario.value.trim() === "") {
 
-    mostrarErro(usuario, "O campo E-mail é obrigatório.", erroUsuario);
-    formularioValido = false;
+        mostrarErro(usuario, "O campo E-mail é obrigatório.", erroUsuario);
+        formularioValido = false;
 
-} else if (!usuario.validity.valid) {
+    } else if (!usuario.validity.valid) {
 
-    mostrarErro(usuario, "Digite um e-mail válido.", erroUsuario);
-    formularioValido = false;
+        mostrarErro(usuario, "Digite um e-mail válido.", erroUsuario);
+        formularioValido = false;
 
-} else {
+    } else {
 
-    removerErro(usuario, erroUsuario);
+        removerErro(usuario, erroUsuario);
 
-}
+    }
 
     // VALIDAÇÃO DA SENHA
 
@@ -77,9 +76,53 @@ if (usuario.value.trim() === "") {
         return;
     }
 
-    // REDIRECIONAR PARA O DASHBOARD
+    // ENVIAR DADOS PARA O BACKEND
 
-    window.location.href = "dashboard.html";
+    try {
+
+        const resposta = await fetch("http://localhost:3000/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                email: usuario.value.trim(),
+                senha: senha.value
+            })
+        });
+
+        const dados = await resposta.json();
+
+        // VERIFICAR SE O LOGIN FOI REALIZADO
+
+        if (!resposta.ok) {
+
+            mostrarErro(senha, dados.mensagem || "E-mail ou senha inválidos.", erroSenha);
+            senha.focus();
+            return;
+        }
+
+        // GUARDAR ID DO USUÁRIO LOGADO
+
+        sessionStorage.setItem("usuarioId", dados.usuario.id);
+
+        // GUARDAR OUTROS DADOS, SE NECESSÁRIO
+
+        sessionStorage.setItem("usuarioNome", dados.usuario.nome);
+
+        // REDIRECIONAR PARA O DASHBOARD
+
+        window.location.href = "dashboard.html";
+
+    } catch (erro) {
+
+        mostrarErro(
+            senha,
+            "Não foi possível conectar ao servidor. Verifique se ele está funcionando.",
+            erroSenha
+        );
+
+    }
 
 });
 
@@ -87,7 +130,7 @@ if (usuario.value.trim() === "") {
 
 usuario.addEventListener("input", function() {
 
-    if (validarEmail(usuario.value.trim())) {
+    if (usuario.value.trim() !== "" && usuario.validity.valid) {
         removerErro(usuario, erroUsuario);
     }
 

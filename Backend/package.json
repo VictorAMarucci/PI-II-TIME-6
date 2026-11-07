@@ -20,11 +20,13 @@
   },
   "homepage": "https://github.com/VictorAMarucci/PI-II-TIME-6#readme",
   "devDependencies": {
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "cors": "^2.8.6",
     "express": "^5.3.0"
   }
 }

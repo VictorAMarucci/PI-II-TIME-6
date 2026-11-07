@@ -1,11 +1,13 @@
 
 import express from 'express';
+import cors from "cors";
 import { configurarRotasLogin } from './login';
 import { configurarRotasDashboard } from './dashboard';
 import { configurarRotasDemandas } from './demandas';
 
 const app = express();
 
+app.use(cors());
 app.use(express.json());
 
 app.get('/', (req, res) => {
