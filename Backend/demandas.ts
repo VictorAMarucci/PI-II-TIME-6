@@ -10,6 +10,9 @@ const projetos = [
 
 const demandas: any[] = [];
 
+// Preparar o array de comentarios - Victor Marucci
+const comentarios: any[] = [];
+
 export function configurarRotasDemandas(app: Express) {
     app.get('/projetos', (req: Request, res: Response) => {
         return res.status(200).json(projetos);
@@ -123,4 +126,127 @@ export function configurarRotasDemandas(app: Express) {
             demanda: novaDemanda
         });
     });
+
+    //Funcao app.get demandas id feita por Victor Marucci
+    app.get('/demandas/:id', (req: Request, res: Response) => {
+
+    // 1. Receber o ID e converter para número
+    const id = Number(req.params.id);   
+
+    // 2. Verificar se o ID é um número válido
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({
+            error: "ID inválido"
+        });
+    }
+    // 3. Procurar a demanda no array
+    const demandaEncontrada = demandas.find(d => d.id === id);
+
+    // 4. Verificar se não encontrou - Se não encontrou, retornar HTTP 404
+    if(!demandaEncontrada) {
+        return res.status(404).json({ error: "Demanda não encontrada" });
+    }
+
+    // 5. Se encontrou, retornar HTTP 200 com a demanda
+    return res.status(200).json(demandaEncontrada);
+    });
+
+    //Funcao app.get demandas id comentarios feita por Victor Marucci
+    app.get('/demandas/:id/comentarios', (req: Request, res: Response) => {
+        // 1. Receber o ID e converter para número
+        const id = Number(req.params.id);
+
+        // 2. Verificar se o ID é um número válido
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                error: "ID inválido"
+            });
+        }
+
+        // 3. Procurar a demanda no array
+        const demandaEncontrada = demandas.find(d => d.id === id);
+
+        // 4. Verificar se não encontrou - Se não encontrou, retornar HTTP 404
+        if(!demandaEncontrada) {
+            return res.status(404).json({ error: "Demanda não encontrada" });
+        }
+
+        // 5. Buscar os comentários da demanda
+        const comentariosDaDemanda = comentarios.filter(
+            c => c.demandaId === id
+        );
+
+        // 6. Retornar os comentários
+        return res.status(200).json(comentariosDaDemanda);
+    });
+
+    // Funcao app.post demandas id comentarios feita por Victor Marucci
+    app.post('/demandas/:id/comentarios', (req: Request, res: Response) => {
+
+        // 1. Receber o ID da demanda e converter para número
+        const id = Number(req.params.id);
+
+        // 2. Verificar se o ID é um inteiro positivo
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                error: "ID inválido"
+            });
+        }
+
+        // 3. Procurar a demanda no array
+        const demandaEncontrada = demandas.find(d => d.id === id);
+
+        // 4. Verificar se a demanda existe
+        if (!demandaEncontrada) {
+            return res.status(404).json({
+                error: "Demanda não encontrada"
+            });
+        }
+
+        // 5. Receber os dados enviados pelo frontend
+        const { usuarioId, texto } = req.body;
+
+        // 6. Verificar se o comentário foi preenchido corretamente
+        if (typeof texto !== 'string' || texto.trim().length === 0) {
+            return res.status(400).json({
+                error: "O comentário não pode ser vazio"
+            });
+        }
+
+        // 7. Verificar se o ID do usuário é um inteiro positivo
+        if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
+            return res.status(400).json({
+                error: "ID do usuário inválido"
+            });
+        }
+
+        // 8. Procurar o usuário responsável pelo comentário
+        const usuarioEncontrado = usuarios.find(u => u.id === usuarioId);
+
+        // 9. Verificar se o usuário existe
+        if (!usuarioEncontrado) {
+            return res.status(404).json({
+                error: "Usuário não encontrado"
+            });
+        }
+
+        // 10. Criar o objeto do novo comentário
+        const novoComentario = {
+            id: comentarios.length + 1,
+            demandaId: id,
+            usuarioId: usuarioId,
+            texto: texto.trim(),
+            dataCriacao: new Date().toISOString()
+        };
+
+        // 11. Adicionar o comentário ao array
+        comentarios.push(novoComentario);
+
+        // 12. Retornar confirmação e o comentário cadastrado
+        return res.status(201).json({
+            mensagem: "Comentário cadastrado com sucesso!",
+            comentario: novoComentario
+        });
+    });
+    
 }

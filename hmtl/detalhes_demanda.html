@@ -45,11 +45,49 @@
                     </td>
                 </tr>
             </table>
+
+                        <!-- SEÇÃO DE COMENTÁRIOS -->
+            <section id="secaoComentarios">
+
+                <h2>Comentários</h2>
+
+                <!-- Local onde os comentários serão exibidos -->
+                <div id="listaComentarios">
+
+                    <p id="mensagemSemComentarios">
+                        Ainda não há comentários nesta demanda.
+                    </p>
+
+                </div>
+
+                <!-- Formulário para cadastrar um comentário -->
+                <form id="formComentario">
+
+                    <h3>Adicionar comentário</h3>
+
+                    <textarea
+                        id="textoComentario"
+                        placeholder="Escreva seu comentário..."
+                        required
+                    ></textarea>
+
+                    <br><br>
+
+                    <button type="submit" class="botao">
+                        Enviar comentário
+                    </button>
+
+                </form>
+
+                <!-- Mensagens de retorno do cadastro -->
+                <p id="mensagemComentario"></p>
+
+            </section>
+
         </div>
 
         <p id="mensagemErro"></p>
         
-        <script src="../JavaScript/demandas.js"></script>
         <script src="../JavaScript/detalhes_demanda.js"></script>
 
     </section>

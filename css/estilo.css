@@ -82,3 +82,36 @@ th {
 .Login input:focus {
     outline: 2px solid rgb(255, 193, 25);
 }
+
+/* ÁREA DE COMENTÁRIOS */
+
+#secaoComentarios {
+    margin-top: 35px;
+}
+
+#textoComentario {
+    width: 80%;
+    min-height: 90px;
+    resize: vertical;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.comentario {
+    background-color: rgb(17, 17, 17);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 8px;
+    padding: 12px;
+    margin: 12px auto;
+    max-width: 600px;
+    text-align: left;
+}
+
+.comentario p {
+    font-weight: normal;
+}
+
+#mensagemComentario {
+    color: rgb(255, 193, 25);
+}

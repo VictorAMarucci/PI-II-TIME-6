@@ -1,28 +1,41 @@
-/* AUTOR: VITOR MARUCCI */
 
-/* recupera os parametros da URL */
+// AUTOR: VITOR MARUCCI
+
+// Recuperar o ID da demanda pela URL
 const parametros = new URLSearchParams(window.location.search);
+const idDemanda = Number(parametros.get("id"));
 
-/* recupera o id da demanda */
-const id = Number(parametros.get("id"));
 
-/* procura a demanda pelo id */
-const demandaEncontrada = window.demandas.find(
-    demanda => demanda.id === id
-);
+async function carregarDemanda() {
 
-/* verifica se a demanda foi encontrada */
-if (demandaEncontrada) {
+    // Verifica se o identificador é válido
+    if (!Number.isInteger(idDemanda) || idDemanda <= 0) {
+        return;
+    }
 
-    /* preenche o titulo */
+    // Consulta a demanda no backend
+    const resposta = await fetch(
+        `http://localhost:3000/demandas/${idDemanda}`
+    );
+
+    // Verifica se a resposta foi bem-sucedida
+    if (!resposta.ok) {
+        console.error("Erro ao consultar demanda:", resposta.status);
+        return;
+    }
+
+    // Converte a resposta para JSON
+    const demandaEncontrada = await resposta.json();
+
+    // Preenche o título
     document.getElementById("tituloDemanda").textContent =
         demandaEncontrada.titulo;
 
-    /* preenche a descricao */
+    // Preenche a descrição
     document.getElementById("descricaoDemanda").textContent =
         demandaEncontrada.descricao;
 
-    /* preenche os dados da tabela */
+    // Preenche os dados da tabela
     document.getElementById("tipo").textContent =
         demandaEncontrada.tipo;
 
@@ -39,17 +52,218 @@ if (demandaEncontrada) {
         demandaEncontrada.responsavel;
 
     document.getElementById("criadaEm").textContent =
-        demandaEncontrada.criadaEm;
+        demandaEncontrada.dataCriacao;
 
     document.getElementById("atualizadaEm").textContent =
-        demandaEncontrada.atualizadaEm;
+        demandaEncontrada.ultimaAtualizacao;
 
     document.getElementById("prazo").textContent =
-        demandaEncontrada.prazo;
+        demandaEncontrada.prazoFinalizacao ?? "Não definido";
 
-} else {
-
-    /* mostra uma mensagem caso a demanda nao exista */
-    document.getElementById("mensagemErro").textContent =
-        "Demanda não encontrada. Volte para a listagem.";
+    // Carrega os comentários da demanda
+    await carregarComentarios(idDemanda);
 }
+
+
+// Função responsável por buscar e exibir os comentários
+async function carregarComentarios(id) {
+
+    // Recuperar os elementos HTML
+    const lista = document.getElementById("listaComentarios");
+    const mensagemVazia = document.getElementById("mensagemSemComentarios");
+
+    try {
+
+        // Consultar os comentários da demanda
+        const resposta = await fetch(
+            `http://localhost:3000/demandas/${id}/comentarios`
+        );
+
+        // Verificar se a resposta foi bem-sucedida
+        if (!resposta.ok) {
+            throw new Error(`Erro HTTP: ${resposta.status}`);
+        }
+
+        // Converter a resposta para JSON
+        const comentarios = await resposta.json();
+
+        // Remover comentários anteriores, caso existam
+        lista.querySelectorAll(".comentario").forEach(function(elemento) {
+            elemento.remove();
+        });
+
+        // Restaurar a mensagem original de lista vazia
+        mensagemVazia.textContent =
+            "Ainda não há comentários nesta demanda.";
+
+        // Verificar se existem comentários
+        if (comentarios.length === 0) {
+            mensagemVazia.style.display = "block";
+            return;
+        }
+
+        // Ocultar mensagem de lista vazia
+        mensagemVazia.style.display = "none";
+
+        // Percorrer os comentários recebidos
+        comentarios.forEach(function(comentario) {
+
+            // Criar os elementos HTML
+            const div = document.createElement("div");
+            const usuario = document.createElement("strong");
+            const paragrafo = document.createElement("p");
+            const data = document.createElement("small");
+
+            // Definir a classe da div
+            div.classList.add("comentario");
+
+            // Preencher os elementos com os dados
+            usuario.textContent = `Usuário #${comentario.usuarioId}`;
+            paragrafo.textContent = comentario.texto;
+            data.textContent =
+                new Date(comentario.dataCriacao).toLocaleString("pt-BR");
+
+            // Montar a estrutura do comentário
+            div.appendChild(usuario);
+            div.appendChild(paragrafo);
+            div.appendChild(data);
+
+            // Adicionar o comentário à lista
+            lista.appendChild(div);
+        });
+
+    } catch (erro) {
+
+        // Remover comentários anteriores em caso de falha
+        lista.querySelectorAll(".comentario").forEach(function(elemento) {
+            elemento.remove();
+        });
+
+        // Exibir mensagem de erro
+        mensagemVazia.textContent =
+            "Não foi possível carregar os comentários.";
+
+        mensagemVazia.style.display = "block";
+
+        console.error("Erro ao buscar comentários:", erro);
+    }
+}
+
+
+// Recuperar o formulário de comentários
+const formularioComentario = document.getElementById("formComentario");
+
+
+// Recuperar os campos e mensagens do formulário
+const campoTexto = document.getElementById("textoComentario");
+const mensagemComentario = document.getElementById("mensagemComentario");
+
+
+// Limpar mensagens antigas quando o usuário começar a digitar
+campoTexto.addEventListener("input", function() {
+    mensagemComentario.textContent = "";
+});
+
+
+// Executar o envio do formulário
+formularioComentario.addEventListener("submit", async function(event) {
+
+    // Impedir o comportamento padrão do formulário
+    event.preventDefault();
+
+    // Validar o ID da demanda
+    if (!Number.isInteger(idDemanda) || idDemanda <= 0) {
+        mensagemComentario.textContent =
+            "Identificador da demanda inválido.";
+
+        return;
+    }
+
+    // Recuperar o texto digitado
+    const texto = campoTexto.value.trim();
+
+    // Validar texto
+    if (texto === "") {
+        mensagemComentario.textContent =
+            "Digite um comentário antes de enviar.";
+
+        return;
+    }
+
+    // Recuperar ID do usuário quando o Lucas tiver a boa vontade de armazenar no sessionStorage o id >:(
+    const usuarioId = Number(sessionStorage.getItem("usuarioId"));
+
+    // Validar ID do usuário
+    if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
+        mensagemComentario.textContent =
+            "Faça login novamente para comentar.";
+
+        return;
+    }
+
+    // Montar o objeto do comentário
+    const comentario = {
+        usuarioId: usuarioId,
+        texto: texto
+    };
+
+    try {
+
+        // 1. Enviar uma requisição POST para cadastrar o comentário
+        const resposta = await fetch(
+            `http://localhost:3000/demandas/${idDemanda}/comentarios`,
+            {
+                // 2. Definir o método HTTP como POST
+                method: "POST",
+
+                // 3. Informar que os dados estão no formato JSON
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                // 4. Converter o objeto comentario em JSON
+                body: JSON.stringify(comentario)
+            }
+        );
+
+        // 5. Converter o corpo da resposta para JSON
+        // Caso a resposta não contenha JSON válido, utilizar um objeto vazio
+        let dados = {};
+
+        try {
+            dados = await resposta.json();
+        } catch (erro) {
+            console.error("Não foi possível interpretar a resposta:", erro);
+        }
+
+        // 6. Verificar se a resposta HTTP indica sucesso
+        if (!resposta.ok) {
+            mensagemComentario.textContent =
+                dados.error || "Erro ao cadastrar comentário.";
+
+            return;
+        }
+
+        // 7. Exibir a mensagem de sucesso
+        mensagemComentario.textContent =
+            dados.mensagem || "Comentário cadastrado com sucesso!";
+
+        // 8. Limpar o campo após o cadastro
+        campoTexto.value = "";
+
+        // 9. Recarregar a lista para exibir o novo comentário
+        await carregarComentarios(idDemanda);
+
+    } catch (erro) {
+
+        // Tratar falhas de comunicação com o servidor
+        mensagemComentario.textContent =
+            "Não foi possível conectar ao servidor.";
+
+        console.error("Erro ao cadastrar comentário:", erro);
+    }
+});
+
+
+// Executar o carregamento inicial da demanda
+carregarDemanda();
