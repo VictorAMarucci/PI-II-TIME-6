@@ -3,7 +3,7 @@ cd Backend && npm start
 comando pra inicializar
 so pra eu nao esquecer, bem importante lembrar do comando pra iniciar ele, diga-se de passagem
 
-pra ligar e desligar o banco de dados
+pra ligar e desligar o docker que faz o banco de dados funcionar
 
 docker stop oracle-db
 
