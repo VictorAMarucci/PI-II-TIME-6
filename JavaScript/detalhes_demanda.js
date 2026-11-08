@@ -122,7 +122,7 @@ async function carregarComentarios(id) {
             div.classList.add("comentario");
 
             // Preencher os elementos com os dados
-            usuario.textContent = `Usuário #${comentario.usuarioId}`;
+            usuario.textContent = comentario.nomeUsuario || "Usuário desconhecido";
             paragrafo.textContent = comentario.texto;
             data.textContent =
                 new Date(comentario.dataCriacao).toLocaleString("pt-BR");

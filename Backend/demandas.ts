@@ -530,14 +530,28 @@ export function configurarRotasDemandas(app: Express) {
         if(!demandaEncontrada) {
             return res.status(404).json({ error: "Demanda não encontrada" });
         }
-
         // 5. Buscar os comentários da demanda
         const comentariosDaDemanda = comentarios.filter(
             c => c.demandaId === id
         );
 
-        // 6. Retornar os comentários
-        return res.status(200).json(comentariosDaDemanda);
+        // 6. Buscar o nome dos usuários de cada comentário
+        const comentariosComNome = comentariosDaDemanda.map(comentario => {
+
+            const usuarioEncontrado = usuarios.find(
+                u => u.id === comentario.usuarioId
+            );
+
+            return {
+                ...comentario,
+                nomeUsuario: usuarioEncontrado
+                    ? usuarioEncontrado.nome
+                    : "Usuário desconhecido"
+            };
+        });
+
+        // 7. Retornar os comentários com o nome dos usuários
+        return res.status(200).json(comentariosComNome);
     });
 
     // Funcao app.post demandas id comentarios feita por Victor Marucci
