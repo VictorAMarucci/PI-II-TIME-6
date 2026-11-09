@@ -48,23 +48,23 @@
 - Observação: sempre que algum arquivo TypeScript for modificado, execute novamente npm run build antes de npm start.
 # Rotas da API
 - A API disponibiliza rotas para autenticação, gerenciamento de usuários, projetos, demandas e comentários.
-## 1. Usuários e autenticação
-# GET /usuarios
+# 1. Usuários e autenticação
+## GET /usuarios
 - Retorna a lista de usuários cadastrados, sem expor suas senhas.
 - Exemplo:
 - http://localhost:3000/usuarios
-# POST /login
+## POST /login
 - Realiza a autenticação do usuário por meio de e-mail e senha.
 - Exemplo de corpo da requisição:
 - {
   "email": "lucas@email.com",
   "senha": "12345678"
   }
-## 2. Projetos
-# GET /projetos
+# 2. Projetos
+## GET /projetos
 - Retorna a lista de projetos cadastrados
 - Exemplo:  http://localhost:3000/projetos
-## 3. Demandas
+# 3. Demandas
 # GET /demandas
 - Retorna a lista de demandas cadastradas
 - Permite realizar buscas e aplicar filtros
@@ -75,20 +75,20 @@
 - GET /demandas?status=revisao
 - GET /demandas?busca=login
 - GET /demandas?responsavel=3
-# GET /demandas/:id
+## GET /demandas/:id
 - Retorna os detalhes de uma demanda específica
 - Exemplo: GET /demandas/1
-# POST /demandas
+## POST /demandas
 - Cadastra uma nova demanda
 - Recebe informações como título, descrição, tipo, prioridade, projeto, responsável e prazo de finalização.
 - O status inicial é definido automaticamente como Aberta.
-# PUT /demandas/
+## PUT /demandas/
 - Atualiza as informações de uma demanda existente.
 - Permite editar os dados da demanda identificada pelo ID.
-## 4. Comentários
-# GET /demandas/:id/comentarios
+# 4. Comentários
+## GET /demandas/:id/comentarios
 - Retorna os comentários associados a uma demanda específica.
-# POST /demandas//comentarios
+## POST /demandas//comentarios
 - Cadastra um comentário em uma demanda
 - Recebe o ID do usuário e o texto do comentário.
 - Exemplo de corpo da requisição:
@@ -97,12 +97,12 @@
   "usuarioId": 1,
   "texto": "A correção foi realizada e está pronta para revisão."
 }
-## 5. Funcionalidades em desenvolvimento
+# 5. Funcionalidades em desenvolvimento
 - Integração da API com o banco de dados Oracle.
 - Persistência dos dados no banco de dados.
 - Integração dos indicadores do dashboard com os dados da API.
-## 6. Dashboard
-# GET /dashboard
+# 6. Dashboard
+## GET /dashboard
 - Retorna indicadores gerais das demandas, incluindo:
 - Total de Demandas
 - Quantidade por status
@@ -112,7 +112,7 @@
 - Demandas próximas do prazo
 - Exemplo:
 - http://localhost:3000/dashboard
-## 7. Teste da API
+# 7. Teste da API
 - As rotas da API foram testadas utilizando as seguintes ferramentas:
 - Thunder Client.
 - Postman.
