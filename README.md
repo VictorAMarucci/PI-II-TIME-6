@@ -96,7 +96,7 @@
 - Retorna a lista de projetos cadastrados
 - Exemplo:  http://localhost:3000/projetos
 # 3. Demandas
-# GET /demandas
+## GET /demandas
 - Retorna a lista de demandas cadastradas
 - Permite realizar buscas e aplicar filtros
 - Filtros disponíveis:
@@ -113,13 +113,13 @@
 - Cadastra uma nova demanda
 - Recebe informações como título, descrição, tipo, prioridade, projeto, responsável e prazo de finalização.
 - O status inicial é definido automaticamente como Aberta.
-## PUT /demandas/
+## PUT /demandas/:id
 - Atualiza as informações de uma demanda existente.
 - Permite editar os dados da demanda identificada pelo ID.
 # 4. Comentários
 ## GET /demandas/:id/comentarios
 - Retorna os comentários associados a uma demanda específica.
-## POST /demandas//comentarios
+## POST /demandas/:id/comentarios
 - Cadastra um comentário em uma demanda
 - Recebe o ID do usuário e o texto do comentário.
 - Exemplo de corpo da requisição:
@@ -129,9 +129,9 @@
   "texto": "A correção foi realizada e está pronta para revisão."
 }
 # 5. Funcionalidades em desenvolvimento
-- Integração da API com o banco de dados Oracle.
-- Persistência dos dados no banco de dados.
-- Integração dos indicadores do dashboard com os dados da API.
+- Integração das rotas restantes da API com o banco de dados Oracle.
+- Persistência das demandas, comentários e demais informações no banco de dados.
+- Integração dos indicadores do dashboard com os dados armazenados no Oracle.
 # 6. Dashboard
 ## GET /dashboard
 - Retorna indicadores gerais das demandas, incluindo:
