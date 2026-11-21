@@ -3,11 +3,11 @@
 import { Express, Request, Response } from 'express';
 
 const demandas = [
-    { prioridade: "Crítica", status: "Aberta", tipo: "Defeito", prazo: "2026-11-09" },
-    { prioridade: "Alta", status: "Em andamento", tipo: "Tarefa", prazo: "2026-11-09" },
-    { prioridade: "Média", status: "Concluída", tipo: "Melhoria", prazo: "2026-11-09" },
-    { prioridade: "Crítica", status: "Aberta", tipo: "Defeito", prazo: "2026-11-09" },
-    { prioridade: "Baixa", status: "Em revisão", tipo: "Documentação", prazo: "2026-11-09" }
+    { prioridade: "Crítica", status: "Aberta", tipo: "Defeito", prazo: "2026-10-11" },
+    { prioridade: "Alta", status: "Em andamento", tipo: "Tarefa", prazo: "2026-10-19" },
+    { prioridade: "Média", status: "Concluída", tipo: "Melhoria", prazo: "2026-11-15" },
+    { prioridade: "Crítica", status: "Aberta", tipo: "Defeito", prazo: "2026-11-27" },
+    { prioridade: "Baixa", status: "Em revisão", tipo: "Documentação", prazo: "2026-12-03" }
 ];
 
 export function configurarRotasDashboard(app: Express) {
@@ -57,10 +57,19 @@ export function configurarRotasDashboard(app: Express) {
         const diaLimite = String(dataLimite.getDate()).padStart(2, '0');
 
         const limite = `${anoLimite}-${mesLimite}-${diaLimite}`;
+        
+        const matriz: any = {
+        'Crítica': { Defeito: 0, Tarefa: 0, Melhoria: 0, Documentação: 0 },
+        'Alta': { Defeito: 0, Tarefa: 0, Melhoria: 0, Documentação: 0 },
+        'Média': { Defeito: 0, Tarefa: 0, Melhoria: 0, Documentação: 0 },
+        'Baixa': { Defeito: 0, Tarefa: 0, Melhoria: 0, Documentação: 0 }
+        };
 
         for (let i = 0; i < demandas.length; i++) {
 
             const d = demandas[i];
+
+            matriz[d.prioridade][d.tipo]++;
 
             // Contagem por status
             if (d.status === "Aberta") {
@@ -125,6 +134,7 @@ export function configurarRotasDashboard(app: Express) {
             status,
             prioridade,
             tipo,
+            matriz,
             criticasEmAberto,
             proximasDoPrazo
         });
