@@ -94,4 +94,4 @@ CREATE TABLE membros_projeto (
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 );
 
--- rascunhos das tabelas no banco de dados. Será alterada caso precise de modificações
+

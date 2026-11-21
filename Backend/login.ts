@@ -1,49 +1,47 @@
-//Autor: LUCAS DA MATA PRADO
+
+// Autor: Lucas da Mata Prado
 
 import { Express, Request, Response } from 'express';
+import oracledb from 'oracledb';
+import { obterConexao } from './db';
 
-// Lista temporária de usuários
-export const usuarios = [
-    {
-        id: 1,
-        nome: 'Lucas',
-        email: 'lucas@email.com',
-        perfil: 'Administrador',
-        senha: '12345678'
-    },
-    {
-        id: 2,
-        nome: 'Eduardo',
-        email: 'eduardo@email.com',
-        perfil: 'Membro',
-        senha: '87654321'
-    },
-    {
-        id: 3,
-        nome: 'Gustavo',
-        email: 'gustavo@email.com',
-        perfil: 'Líder de Projeto',
-        senha: '123456789'
-    }
-];
-
-// GET - Listar usuários
+// Configuração das rotas de login e usuários
 export function configurarRotasLogin(app: Express) {
 
-    app.get('/usuarios', (req: Request, res: Response) => {
+    // GET - Listar usuários
+    app.get('/usuarios', async (req: Request, res: Response) => {
 
-        const usuariosSemSenha = usuarios.map(usuario => ({
-            id: usuario.id,
-            nome: usuario.nome,
-            email: usuario.email,
-            perfil: usuario.perfil
-        }));
+        let conexao: oracledb.Connection | undefined;
 
-        return res.status(200).json(usuariosSemSenha);
+        try {
+            conexao = await obterConexao();
+
+            const resultado = await conexao.execute(
+                `SELECT id, nome, email, perfil
+                 FROM usuarios
+                 ORDER BY id`,
+                [],
+                { outFormat: oracledb.OUT_FORMAT_OBJECT }
+            );
+
+            return res.status(200).json(resultado.rows);
+
+        } catch (erro) {
+            console.error('Erro ao consultar usuários:', erro);
+
+            return res.status(500).json({
+                mensagem: 'Erro ao consultar usuários.'
+            });
+
+        } finally {
+            if (conexao) {
+                await conexao.close();
+            }
+        }
     });
 
     // POST - Realizar login
-    app.post('/login', (req: Request, res: Response) => {
+    app.post('/login', async (req: Request, res: Response) => {
 
         const { email, senha } = req.body;
 
@@ -59,29 +57,58 @@ export function configurarRotasLogin(app: Express) {
             });
         }
 
-        // Procurar usuário cadastrado
-        const usuario = usuarios.find(usuario =>
-            usuario.email === email && usuario.senha === senha
-        );
+        let conexao: oracledb.Connection | undefined;
 
-        // Verificar credenciais
-        if (!usuario) {
-            return res.status(401).json({
-                mensagem: 'E-mail ou senha inválidos.'
-            });
-        }
+        try {
+            conexao = await obterConexao();
 
-        // Retornar dados sem a senha
-        return res.status(200).json({
-            mensagem: 'Login realizado com sucesso!',
-            usuario: {
-                id: usuario.id,
-                nome: usuario.nome,
-                email: usuario.email,
-                perfil: usuario.perfil
+            // Procurar usuário no Oracle
+            const resultado = await conexao.execute(
+                `SELECT id, nome, email, perfil
+                 FROM usuarios
+                 WHERE email = :email
+                 AND senha = :senha`,
+                {
+                    email: email.trim(),
+                    senha: senha
+                },
+                { outFormat: oracledb.OUT_FORMAT_OBJECT }
+            );
+
+            const usuarios = resultado.rows as
+                { ID: number; NOME: string; EMAIL: string; PERFIL: string }[];
+
+            const usuario = usuarios?.[0];
+
+            // Verificar credenciais
+            if (!usuario) {
+                return res.status(401).json({
+                    mensagem: 'E-mail ou senha inválidos.'
+                });
             }
-        });
 
+            // Retornar dados do usuário sem a senha
+            return res.status(200).json({
+                mensagem: 'Login realizado com sucesso!',
+                usuario: {
+                    id: usuario.ID,
+                    nome: usuario.NOME,
+                    email: usuario.EMAIL,
+                    perfil: usuario.PERFIL
+                }
+            });
+
+        } catch (erro) {
+            console.error('Erro ao realizar login:', erro);
+
+            return res.status(500).json({
+                mensagem: 'Erro interno ao realizar login.'
+            });
+
+        } finally {
+            if (conexao) {
+                await conexao.close();
+            }
+        }
     });
-
 }
