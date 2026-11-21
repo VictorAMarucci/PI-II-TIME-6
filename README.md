@@ -37,6 +37,36 @@
 - cd PI-II-TIME-6/Backend
 - Instale as dependências:
 - npm install
+# Configuração Oracle Database
+- Para conectar a API ao Oracle Database, é necessário configurar as variáveis de ambiente utilizadas pelo backend.
+## Arquivo .env
+- Na pasta Backend, crie um arquivo chamado .env e configure as seguintes variáveis:
+
+- DB_USER=seu_usuario
+- DB_PASSWORD=sua_senha
+- DB_CONNECT_STRING=localhost:1521/seu_service_name
+
+- DB_USER: usuário utilizado para acessar o Oracle.
+
+- DB_PASSWORD: senha do usuário do banco.
+
+- DB_CONNECT_STRING: endereço de conexão com o Oracle, composto pelo host, porta e nome do serviço.
+- Importante: substitua os valores de exemplo pelas configurações reais da instância Oracle utilizada pelo grupo. Não compartilhe nem envie o arquivo .env para o GitHub, pois ele contém credenciais de acesso.
+# Criação das tabelas
+- O projeto possui o arquivo estruturas.sql, responsável pela criação das tabelas do banco de dados
+- Para executar o script:
+- Abra o SQL Developer.
+- Conecte-se ao usuário/schema que será utilizado pela aplicação.
+- Abra o arquivo estruturas.sql.
+- Execute os comandos SQL.
+- Verifique se as seis tabelas foram criadas corretamente.
+- As tabelas são:
+- USUARIOS
+- PROJETOS
+- DEMANDAS
+- COMENTARIOS
+- HISTORICO_DEMANDAS
+- MEMBROS_PROJETO
 # Execução do Servidor
 - Compile os arquivos TypeScript:
 - npm run build
@@ -46,6 +76,7 @@
 - A API poderá ser acessada pelo endereço:
 - http://localhost:3000
 - Observação: sempre que algum arquivo TypeScript for modificado, execute novamente npm run build antes de npm start.
+- A conexão com o Oracle é inicializada automaticamente durante a inicialização do servidor. Caso as configurações do .env estejam incorretas ou o banco não esteja acessível, o servidor apresentará um erro de inicialização.
 # Rotas da API
 - A API disponibiliza rotas para autenticação, gerenciamento de usuários, projetos, demandas e comentários.
 # 1. Usuários e autenticação
