@@ -17,6 +17,32 @@ export function configurarRotasDashboard(app: Express) {
 
     app.get("/dashboard", (req: Request, res: Response) => {
 
+        try {
+
+            // Conectar ao Oracle
+            conexao = await obterConexao();
+
+            // Buscar demandas cadastradas no banco
+            const resultado = await conexao.execute(
+                `SELECT
+                    d.id AS "id",
+                    d.titulo AS "titulo",
+                    d.tipo AS "tipo",
+                    d.prioridade AS "prioridade",
+                    d.status AS "status",
+                    u.nome AS "responsavel",
+                    TO_CHAR(d.prazo_finalizacao, 'YYYY-MM-DD') AS "prazo"
+                 FROM demandas d
+                 LEFT JOIN usuarios u
+                    ON d.responsavel_id = u.id`,
+                [],
+                {
+                    outFormat: oracledb.OUT_FORMAT_OBJECT
+                }
+            );
+
+        const demandas: any[] = resultado.rows || [];
+
         const total = demandas.length;
 
         const prioridade = {
