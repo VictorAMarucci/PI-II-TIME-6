@@ -16,11 +16,15 @@
             <form id="formCadastro" novalidate>
                 <label for="titulo">Título:</label>
                 <input type="text" id="titulo" name="titulo">
+                <br>
+                <span class="erro-obrigatorio" id="erro-titulo">este campo é obrigatorio</span>
                 <br><br>
 
                 <label for="descricao">Descrição:</label>
                 <br>
                 <textarea id="descricao" name="descricao" rows="5" cols="40"></textarea>
+                <br>
+                <span class="erro-obrigatorio" id="erro-descricao">este campo é obrigatorio</span>
                 <br><br>
 
                 <label for="tipo">Tipo da demanda:</label>
@@ -31,6 +35,8 @@
                     <option value="Melhoria">Melhoria</option>
                     <option value="Documentação">Documentação</option>
                 </select>
+                <br>
+                <span class="erro-obrigatorio" id="erro-tipo">este campo é obrigatorio</span>
                 <br><br>
 
                 <label for="prioridade">Prioridade:</label>
@@ -41,6 +47,8 @@
                     <option value="Alta">Alta</option>
                     <option value="Crítica">Crítica</option>
                 </select>
+                <br>
+                <span class="erro-obrigatorio" id="erro-prioridade">este campo é obrigatorio</span>
                 <br><br>
 
                 <label for="status">Status:</label>
@@ -52,6 +60,8 @@
                     <option value="concluida">Concluída</option>
                     <option value="cancelada">Cancelada</option>
                 </select>
+                <br>
+                <span class="erro-obrigatorio" id="erro-status">este campo é obrigatorio</span>
                 <br><br>
 
                 <label for="projeto">Projeto:</label>
@@ -60,16 +70,22 @@
                     <option value="1">Projeto 1</option>
                     <option value="2">Projeto 2</option>
                 </select>
+                <br>
+                <span class="erro-obrigatorio" id="erro-projeto">este campo é obrigatorio</span>
                 <br><br>
 
                 <label for="responsavel">Responsável:</label>
                 <select id="responsavel" name="responsavel">
                     <option value="">Nenhum responsável</option>
                 </select>
+                <br>
+                <span class="erro-obrigatorio" id="erro-responsavel">este campo é obrigatorio</span>
                 <br><br>
 
                 <label for="prazo">Prazo de finalização:</label>
                 <input type="date" id="prazo" name="prazo">
+                <br>
+                <span class="erro-obrigatorio" id="erro-prazo">este campo é obrigatorio</span>
                 <br><br>
 
                 <button class="botao" type="submit">Cadastrar Demanda</button>
