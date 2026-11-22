@@ -66,6 +66,36 @@ export function configurarRotasDashboard(app: Express) {
             Melhoria: 0,
             Documentação: 0
         };
+            
+        const matriz: Record<string, Record<string, number>> = {
+            'Crítica': {
+                Defeito: 0,
+                Tarefa: 0,
+                Melhoria: 0,
+                Documentação: 0
+            },
+
+            'Alta': {
+                Defeito: 0,
+                Tarefa: 0,
+                Melhoria: 0,
+                Documentação: 0
+            },
+
+            'Média': {
+                Defeito: 0,
+                Tarefa: 0,
+                Melhoria: 0,
+                Documentação: 0
+            },
+
+            'Baixa': {
+                Defeito: 0,
+                Tarefa: 0,
+                Melhoria: 0,
+                Documentação: 0
+            }
+            };       
 
         const criticasEmAberto: typeof demandas = [];
         const proximasDoPrazo: typeof demandas = [];
@@ -99,6 +129,11 @@ export function configurarRotasDashboard(app: Express) {
             const d = demandas[i];
 
             matriz[d.prioridade][d.tipo]++;
+
+             //Matriz de prioridade por tipo
+            if (matriz[d.prioridade] && matriz[d.prioridade][d.tipo] !== undefined) {
+                matriz[d.prioridade][d.tipo]++;
+                }
 
             // Contagem por status
             if (d.status === "Aberta") {
@@ -158,6 +193,8 @@ export function configurarRotasDashboard(app: Express) {
             }
         }
 
+        await conexao.close();
+        
         return res.status(200).json({
             total,
             status,
@@ -167,5 +204,14 @@ export function configurarRotasDashboard(app: Express) {
             criticasEmAberto,
             proximasDoPrazo
         });
-    });
-}
+            
+     } catch (erro) {
+
+            console.log(erro);
+
+            return res.status(500).json({
+                mensagem: "Erro ao carregar dashboard"
+            });
+
+        }
+});
