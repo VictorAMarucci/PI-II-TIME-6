@@ -1,6 +1,9 @@
 // AUTOR: GUSTAVO MARTINS MISSAWA
 
 import { Express, Request, Response } from 'express';
+import oracledb from 'oracledb';
+import { obterConexao } from './db';
+import { Express, Request, Response } from 'express';
 
 const demandas = [
     { prioridade: "Crítica", status: "Aberta", tipo: "Defeito", prazo: "2026-10-11" },
