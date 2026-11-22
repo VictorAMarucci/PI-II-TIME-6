@@ -1,97 +1,175 @@
-/* AUTOR: GUSTAVO MARTINS */
+// AUTOR: GUSTAVO MARTINS
 
-/* Recupera as tabelas do dashboard */
-const dashboard = {
+async function carregarDashboard() {
 
-    geral: document.getElementById("tabelaGeral"),
+    try {
 
-    prioridade: document.getElementById("tabelaPrioridade"),
+        const resposta = await fetch('http://localhost:3000/dashboard');
 
-    tipo: document.getElementById("tabelaTipo"),
+        if (!resposta.ok) {
+            throw new Error('Erro ao consultar dashboard');
+        }
 
-    criticas: document.getElementById("tabelaCriticas"),
+        const dados = await resposta.json();
 
-    prazos: document.getElementById("tabelaPrazos")
+        const tabela = document.getElementById('tabelaGeral');
 
-};
+        const prioridades = ['Crítica', 'Alta', 'Média', 'Baixa'];
+
+        const tipos = ['Defeito', 'Tarefa', 'Melhoria', 'Documentação'];
+
+        const totaisTipos = [0, 0, 0, 0];
+
+        let totalGeral = 0;
+
+        for (let i = 0; i < prioridades.length; i++) {
+
+            let totalPrioridade = 0;
+
+            for (let j = 0; j < tipos.length; j++) {
+
+                const quantidade = Number(
+                    dados.matriz?.[prioridades[i]]?.[tipos[j]] || 0
+                );
+
+                tabela.rows[i + 1].cells[j + 1].textContent = quantidade;
+
+                totalPrioridade += quantidade;
+
+                totaisTipos[j] += quantidade;
+            }
+
+            // Total de cada prioridade
+            tabela.rows[i + 1].cells[5].textContent = totalPrioridade;
+
+            totalGeral += totalPrioridade;
+        }
+
+        // Total de cada tipo
+        for (let j = 0; j < tipos.length; j++) {
+
+            tabela.rows[5].cells[j + 1].textContent = totaisTipos[j];
+
+        }
+
+        // Total geral de demandas
+        tabela.rows[5].cells[5].textContent = totalGeral;
 
 
-/* TABELA: VISÃO GERAL */
+        // PRIORIDADE
 
-/* Zera as quantidades das quatro prioridades */
-for (let i = 1; i <= 4; i++) {
+        const tabelaPrioridade = document.getElementById('tabelaPrioridade');
 
-    for (let j = 1; j <= 5; j++) {
+        for (let i = 0; i < prioridades.length; i++) {
 
-        dashboard.geral.rows[i].cells[j].textContent = "0";
+            tabelaPrioridade.rows[i + 1].cells[1].textContent =
+                dados.prioridade[prioridades[i]] || 0;
+
+        }
+
+       
+        //  TIPO
+
+        const tabelaTipo = document.getElementById('tabelaTipo');
+
+        for (let i = 0; i < tipos.length; i++) {
+
+            tabelaTipo.rows[i + 1].cells[1].textContent =
+                dados.tipo[tipos[i]] || 0;
+
+        }
+
+
+        // CRÍTICAS EM ABERTO
+
+        preencherTabela(
+            'tabelaCriticas',
+            dados.criticasEmAberto,
+            ['titulo', 'responsavel', 'prioridade']
+        );
+
+        // PRAZOS PERTO DO FIM
+
+        preencherTabela(
+            'tabelaPrazos',
+            dados.proximasDoPrazo,
+            ['titulo', 'status', 'prazo']
+        );
+
+
+        console.log('Dashboard carregado com sucesso!');
+
+    }
+
+    catch (erro) {
+
+        console.error('Erro ao carregar dashboard:', erro);
 
     }
 
 }
 
-/* Zera a linha dos totais */
-for (let j = 1; j <= 5; j++) {
 
-    dashboard.geral.rows[5].cells[j].textContent = "0";
+// PREENCHER TABELAS DEMANDAS
+
+function preencherTabela(id, lista, colunas) {
+
+    const tabela = document.getElementById(id);
+
+    if (!tabela) {
+        console.error('Tabela não encontrada:', id);
+        return;
+    }
+
+    // Remove as linhas antigas, preservando o cabeçalho
+    while (tabela.rows.length > 1) {
+
+        tabela.deleteRow(1);
+
+    }
+
+    // Caso não existam demandas
+    if (!Array.isArray(lista) || lista.length === 0) {
+        return;
+    }
+
+    // Percorre as demandas recebidas
+    for (let i = 0; i < lista.length; i++) {
+
+        const linha = tabela.insertRow();
+
+        for (let j = 0; j < colunas.length; j++) {
+
+            const celula = linha.insertCell();
+
+            const campo = colunas[j];
+
+            // Aceita propriedades minúsculas ou maiúsculas
+            let valor = lista[i][campo];
+
+            if (valor === undefined) {
+                valor = lista[i][campo.toUpperCase()];
+            }
+
+            // Formata a data
+            if (campo === 'prazo' && valor) {
+
+                const data = new Date(valor);
+
+                if (!isNaN(data.getTime())) {
+                    valor = data.toLocaleDateString('pt-BR', {
+                        timeZone: 'UTC'
+                    });
+                }
+
+            }
+
+            celula.textContent = valor || 'Não definido';
+
+        }
+
+    }
 
 }
 
-
-/* TABELA: POR PRIORIDADE */
-
-/* Zera a quantidade de cada prioridade */
-const prioridades = dashboard.prioridade.querySelectorAll("tr");
-
-prioridades[1].cells[1].textContent = "0";
-prioridades[2].cells[1].textContent = "0";
-prioridades[3].cells[1].textContent = "0";
-prioridades[4].cells[1].textContent = "0";
-
-
-/* TABELA: POR TIPO */
-
-/* Zera a quantidade de cada tipo */
-const tipos = dashboard.tipo.querySelectorAll("tr");
-
-tipos[1].cells[1].textContent = "0";
-tipos[2].cells[1].textContent = "0";
-tipos[3].cells[1].textContent = "0";
-tipos[4].cells[1].textContent = "0";
-
-
-/* TABELA: CRÍTICAS EM ABERTO */
-
-/* Recupera a tabela */
-const tabelaCriticas = dashboard.criticas;
-
-/* Limpa os dados das três demandas de exemplo */
-tabelaCriticas.rows[1].cells[0].textContent = "";
-tabelaCriticas.rows[1].cells[1].textContent = "";
-tabelaCriticas.rows[1].cells[2].textContent = "";
-
-tabelaCriticas.rows[2].cells[0].textContent = "";
-tabelaCriticas.rows[2].cells[1].textContent = "";
-tabelaCriticas.rows[2].cells[2].textContent = "";
-
-tabelaCriticas.rows[3].cells[0].textContent = "";
-tabelaCriticas.rows[3].cells[1].textContent = "";
-tabelaCriticas.rows[3].cells[2].textContent = "";
-
-
-/* TABELA: PRAZOS PRÓXIMOS DO FIM */
-
-/* Recupera a tabela */
-const tabelaPrazos = dashboard.prazos;
-
-/* Limpa os dados das três demandas de exemplo */
-tabelaPrazos.rows[1].cells[0].textContent = "";
-tabelaPrazos.rows[1].cells[1].textContent = "";
-tabelaPrazos.rows[1].cells[2].textContent = "";
-
-tabelaPrazos.rows[2].cells[0].textContent = "";
-tabelaPrazos.rows[2].cells[1].textContent = "";
-tabelaPrazos.rows[2].cells[2].textContent = "";
-
-tabelaPrazos.rows[3].cells[0].textContent = "";
-tabelaPrazos.rows[3].cells[1].textContent = "";
-tabelaPrazos.rows[3].cells[2].textContent = "";
+carregarDashboard();
