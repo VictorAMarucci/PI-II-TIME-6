@@ -79,6 +79,14 @@ th {
     min-height: 15px;
 }
 
+/* CAMPO OBRIGATÓRIO SUBLINHADO VERMELHO */
+.erro-obrigatorio {
+    color: red;
+    text-decoration: underline;
+    font-size: 12px;
+    font-weight: normal;
+}
+
 /* DESTAQUE AO CLICAR NO CAMPO */
 
 .Login input:focus {
