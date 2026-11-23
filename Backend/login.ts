@@ -25,7 +25,21 @@ export function configurarRotasLogin(app: Express) {
                 { outFormat: oracledb.OUT_FORMAT_OBJECT }
             );
 
-            return res.status(200).json(resultado.rows);
+            const usuarios = resultado.rows as {
+                ID: number;
+                NOME: string;
+                EMAIL: string;
+                PERFIL: string;
+            }[];
+
+            return res.status(200).json(
+                usuarios.map(usuario => ({
+                    id: usuario.ID,
+                    nome: usuario.NOME,
+                    email: usuario.EMAIL,
+                    perfil: usuario.PERFIL
+                }))
+            );
 
         } catch (erro) {
             console.error('Erro ao consultar usuários:', erro);

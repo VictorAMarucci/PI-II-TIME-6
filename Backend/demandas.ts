@@ -4,7 +4,7 @@ import oracledb from 'oracledb';
 import { obterConexao } from './db';
 import { autenticar, verificarPerfil } from './auth';
 
-const TIPOS_VALIDOS = ['Tarefa', 'Defeito', 'Melhoria', 'Documentação'];
+const TIPOS_VALIDOS = ['Tarefa', 'Defeito', 'Melhoria', 'Documentacao'];
 const PRIORIDADES_VALIDAS = ['Critica', 'Alta', 'Media', 'Baixa'];
 
 export function configurarRotasDemandas(app: Express) {

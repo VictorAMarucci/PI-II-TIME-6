@@ -13,7 +13,7 @@ const projeto = document.querySelector('[name="projeto"]');
 const responsavel = document.querySelector('[name="responsavel"]');
 const prazo = document.querySelector('[name="prazo"]');
 
-status.value = "aberta";
+status.value = "Aberta";
 status.disabled = true;
 
 // Função para mostrar erro
@@ -41,6 +41,42 @@ function limparErro(campo) {
         erro.remove();
     }
 }
+
+// Carrega os usuários disponíveis para serem responsáveis
+async function carregarUsuarios() {
+    try {
+        const token = sessionStorage.getItem("token");
+
+        const resposta = await fetch("http://localhost:3000/usuarios", {
+            headers: {
+                "Authorization": `Bearer ${token}`
+            }
+        });
+
+        if (!resposta.ok) {
+            throw new Error("Erro ao buscar usuários");
+        }
+
+        const usuarios = await resposta.json();
+
+        responsavel.innerHTML = '<option value="">Selecione um responsável</option>';
+
+        usuarios.forEach(function (usuario) {
+            const opcao = document.createElement("option");
+
+            opcao.value = usuario.id;
+            opcao.textContent = `${usuario.nome} (${usuario.perfil})`;
+
+            responsavel.appendChild(opcao);
+        });
+
+    } catch (erro) {
+        console.error("Erro ao carregar responsáveis:", erro);
+    }
+}
+
+// Executa ao abrir a tela
+carregarUsuarios();
 
 // Envio do formulário para o backend
 formulario.addEventListener("submit", async function (evento) {
@@ -100,7 +136,7 @@ formulario.addEventListener("submit", async function (evento) {
         formulario.reset();
 
         // Restaura o status após limpar o formulário
-        status.value = "aberta";
+        status.value = "Aberta";
 
     } catch (erro) {
         console.error("Erro ao cadastrar demanda:", erro);
