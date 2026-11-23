@@ -2,6 +2,7 @@
 import { Express, Request, Response } from 'express';
 import oracledb from 'oracledb';
 import { conectarOracle } from './db';
+import { autenticar, verificarPerfil } from './auth';
 
 const TIPOS_VALIDOS = ['Tarefa', 'Defeito', 'Melhoria', 'Documentação'];
 const PRIORIDADES_VALIDAS = ['Crítica', 'Alta', 'Média', 'Baixa'];
@@ -35,7 +36,11 @@ export function configurarRotasDemandas(app: Express) {
     });
 
     // Cadastrar demanda no Oracle
-    app.post('/demandas', async (req: Request, res: Response) => {
+    app.post(
+    '/demandas',
+    autenticar,
+    verificarPerfil('Administrador', 'Líder de Projeto'),
+    async (req: Request, res: Response) => {
         const {
             titulo,
             descricao,
@@ -120,6 +125,28 @@ export function configurarRotasDemandas(app: Express) {
                 return res.status(400).json({
                     mensagem: 'Projeto não encontrado.'
                 });
+            }
+
+            const usuario = (req as any).usuario;
+
+            if (usuario.perfil === 'Líder de Projeto') {
+                const vinculoRes = await conexao.execute(
+                    `SELECT projeto_id
+                    FROM membros_projeto
+                    WHERE projeto_id = :projetoId
+                    AND usuario_id = :usuarioId`,
+                    {
+                        projetoId,
+                        usuarioId: usuario.id
+                    },
+                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                );
+
+                if (!vinculoRes.rows || vinculoRes.rows.length === 0) {
+                    return res.status(403).json({
+                        mensagem: 'Você não possui vínculo com este projeto.'
+                    });
+                }
             }
 
             if (responsavelId !== null) {
@@ -211,502 +238,896 @@ export function configurarRotasDemandas(app: Express) {
 
     // Autor: Lucas da mata Prado
     // Editar uma demanda existente no Oracle
-    app.put('/demandas/:id', async (req: Request, res: Response) => {
-        const id = Number(req.params.id);
+    
+    app.put(
+        '/demandas/:id',
+        autenticar,
+        verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
+        async (req: Request, res: Response) => {
+            const id = Number(req.params.id);
+            const usuario = (req as any).usuario;
 
-        if (!Number.isInteger(id) || id <= 0) {
-            return res.status(400).json({
-                mensagem: 'ID inválido.'
-            });
-        }
+            const STATUS_VALIDOS = [
+                'Aberta',
+                'Em andamento',
+                'Em revisão',
+                'Concluída',
+                'Cancelada'
+            ];
 
-        const {
-            titulo,
-            descricao,
-            tipo,
-            prioridade,
-            projeto,
-            responsavel,
-            prazoFinalizacao,
-            status
-        } = req.body;
+            const normalizarStatus = (valor: string) =>
+                valor.trim().toLocaleLowerCase('pt-BR');
 
-        if (
-            typeof titulo !== 'string' || !titulo.trim() ||
-            typeof descricao !== 'string' || !descricao.trim() ||
-            !tipo || !prioridade || !projeto ||
-            typeof status !== 'string' || !status.trim()
-        ) {
-            return res.status(400).json({
-                mensagem: 'Preencha todos os campos obrigatórios.'
-            });
-        }
+            const transicaoPermitida = (
+                anterior: string,
+                novo: string,
+                perfil: string
+            ) => {
+                const atual = normalizarStatus(anterior);
+                const destino = normalizarStatus(novo);
 
-        if (!TIPOS_VALIDOS.includes(tipo)) {
-            return res.status(400).json({
-                mensagem: 'Tipo de demanda inválido.'
-            });
-        }
+                if (atual === destino) return true;
 
-        if (!PRIORIDADES_VALIDAS.includes(prioridade)) {
-            return res.status(400).json({
-                mensagem: 'Prioridade inválida.'
-            });
-        }
-
-        const projetoId = Number(projeto);
-        if (!Number.isInteger(projetoId) || projetoId <= 0) {
-            return res.status(400).json({
-                mensagem: 'Projeto inválido.'
-            });
-        }
-
-        let responsavelId: number | null = null;
-        if (responsavel !== undefined && responsavel !== null && responsavel !== '') {
-            responsavelId = Number(responsavel);
-            if (!Number.isInteger(responsavelId) || responsavelId <= 0) {
-                return res.status(400).json({
-                    mensagem: 'Responsável inválido.'
-                });
-            }
-        }
-
-        let prazo: string | null = null;
-        if (prazoFinalizacao !== undefined && prazoFinalizacao !== null && prazoFinalizacao !== '') {
-            if (
-                typeof prazoFinalizacao !== 'string' ||
-                !/^\d{4}-\d{2}-\d{2}$/.test(prazoFinalizacao)
-            ) {
-                return res.status(400).json({
-                    mensagem: 'Prazo inválido. Utilize AAAA-MM-DD.'
-                });
-            }
-
-            const data = new Date(prazoFinalizacao + 'T00:00:00Z');
-            if (
-                isNaN(data.getTime()) ||
-                data.toISOString().substring(0, 10) !== prazoFinalizacao
-            ) {
-                return res.status(400).json({
-                    mensagem: 'Data de finalização inválida.'
-                });
-            }
-
-            prazo = prazoFinalizacao;
-        }
-
-        let conexao: any;
-        try {
-            conexao = await conectarOracle();
-
-            const demandaRes = await conexao.execute(
-                `SELECT id, data_criacao FROM demandas WHERE id = :id`,
-                { id },
-                { outFormat: oracledb.OUT_FORMAT_OBJECT }
-            );
-            if (!demandaRes.rows || demandaRes.rows.length === 0) {
-                return res.status(404).json({
-                    mensagem: 'Demanda não encontrada.'
-                });
-            }
-
-            const projRes = await conexao.execute(
-                `SELECT id FROM projetos WHERE id = :id`,
-                { id: projetoId },
-                { outFormat: oracledb.OUT_FORMAT_OBJECT }
-            );
-            if (!projRes.rows || projRes.rows.length === 0) {
-                return res.status(400).json({
-                    mensagem: 'Projeto não encontrado.'
-                });
-            }
-
-            if (responsavelId !== null) {
-                const userRes = await conexao.execute(
-                    `SELECT id FROM usuarios WHERE id = :id`,
-                    { id: responsavelId },
-                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
-                );
-                if (!userRes.rows || userRes.rows.length === 0) {
-                    return res.status(400).json({
-                        mensagem: 'Responsável não encontrado.'
-                    });
+                if (perfil === 'Membro da Equipe') {
+                    return (
+                        (atual === 'aberta' && destino === 'em andamento') ||
+                        (atual === 'em andamento' && destino === 'em revisão')
+                    );
                 }
-            }
 
-            const ultimaAtualizacao = new Date().toISOString();
-            const statusLimpo = status.trim();
+                if (destino === 'cancelada' && atual !== 'concluída') {
+                    return true;
+                }
 
-            await conexao.execute(
-                `UPDATE demandas
-                 SET titulo = :titulo,
-                     descricao = :descricao,
-                     tipo = :tipo,
-                     prioridade = :prioridade,
-                     projeto_id = :projetoId,
-                     responsavel_id = :responsavelId,
-                     status = :status,
-                     ultima_atualizacao = :ultimaAtualizacao,
-                     prazo_finalizacao = :prazoFinalizacao
-                 WHERE id = :id`,
-                {
-                    id,
-                    titulo: titulo.trim(),
-                    descricao: descricao.trim(),
-                    tipo,
-                    prioridade,
-                    projetoId,
-                    responsavelId,
-                    status: statusLimpo,
-                    ultimaAtualizacao,
-                    prazoFinalizacao: prazo
-                },
-                { autoCommit: true }
-            );
-
-            const demandaAtualizada = {
-                id,
-                titulo: titulo.trim(),
-                descricao: descricao.trim(),
-                tipo,
-                prioridade,
-                projeto: projetoId,
-                responsavel: responsavelId,
-                status: statusLimpo,
-                dataCriacao: (demandaRes.rows[0] as any).DATA_CRIACAO ?? (demandaRes.rows[0] as any).data_criacao,
-                ultimaAtualizacao,
-                prazoFinalizacao: prazo
+                return (
+                    (atual === 'aberta' && destino === 'em andamento') ||
+                    (atual === 'em andamento' && destino === 'em revisão') ||
+                    (atual === 'em revisão' &&
+                        (destino === 'concluída' || destino === 'em andamento'))
+                );
             };
 
-            return res.status(200).json({
-                mensagem: 'Demanda atualizada com sucesso!',
-                demanda: demandaAtualizada
-            });
-        } catch (erro) {
-            console.error('Erro ao atualizar demanda no Oracle:', erro);
-            return res.status(500).json({ mensagem: 'Erro ao atualizar demanda no banco de dados.' });
-        } finally {
-            if (conexao) {
-                try { await conexao.close(); } catch (_) {}
-            }
-        }
-    });
-
-    // app.get demandas (listagem com filtros e busca) AUTOR: Eduardo Monteiro de Castro da Fonseca
-    app.get('/demandas', async (req: Request, res: Response) => {
-        const busca = String(req.query.busca || '').trim().toLowerCase();
-        const status = String(req.query.status || '').trim().toLowerCase();
-        const prioridade = String(req.query.prioridade || '').trim().toLowerCase();
-        const tipo = String(req.query.tipo || '').trim().toLowerCase();
-        const projeto = String(req.query.projeto || '').trim();
-        const responsavel = String(req.query.responsavel || '').trim();
-
-        if (projeto !== '' && isNaN(Number(projeto))) {
-            return res.status(400).json({
-                mensagem: 'Projeto inválido.'
-            });
-        }
-
-        if (responsavel !== '' && isNaN(Number(responsavel))) {
-            return res.status(400).json({
-                mensagem: 'Responsável inválido.'
-            });
-        }
-
-        let conexao: any;
-        try {
-            conexao = await conectarOracle();
-
-            let sql = `
-                SELECT
-                    d.id,
-                    d.titulo,
-                    d.descricao,
-                    d.tipo,
-                    d.prioridade,
-                    d.status,
-                    d.data_criacao,
-                    d.prazo_finalizacao,
-                    p.nome AS nome_projeto,
-                    u.nome AS nome_responsavel
-                FROM demandas d
-                LEFT JOIN projetos p ON p.id = d.projeto_id
-                LEFT JOIN usuarios u ON u.id = d.responsavel_id
-                WHERE 1 = 1
-            `;
-            const binds: Record<string, any> = {};
-
-            if (status !== '') {
-                sql += ` AND LOWER(d.status) = :status`;
-                binds.status = status;
-            }
-            if (prioridade !== '') {
-                sql += ` AND LOWER(d.prioridade) = :prioridade`;
-                binds.prioridade = prioridade;
-            }
-            if (tipo !== '') {
-                sql += ` AND LOWER(d.tipo) = :tipo`;
-                binds.tipo = tipo;
-            }
-            if (projeto !== '') {
-                sql += ` AND d.projeto_id = :projetoId`;
-                binds.projetoId = Number(projeto);
-            }
-            if (responsavel !== '') {
-                sql += ` AND d.responsavel_id = :responsavelId`;
-                binds.responsavelId = Number(responsavel);
-            }
-            if (busca !== '') {
-                sql += ` AND (LOWER(d.titulo) LIKE :busca OR LOWER(d.descricao) LIKE :busca)`;
-                binds.busca = `%${busca}%`;
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({ mensagem: 'ID inválido.' });
             }
 
-            sql += ` ORDER BY d.id ASC`;
+            const { status } = req.body;
 
-            const result = await conexao.execute(sql, binds, {
-                outFormat: oracledb.OUT_FORMAT_OBJECT
-            });
-
-            const resultado = (result.rows || []).map((r: any) => ({
-                id: r.ID ?? r.id,
-                titulo: r.TITULO ?? r.titulo,
-                tipo: r.TIPO ?? r.tipo,
-                prioridade: r.PRIORIDADE ?? r.prioridade,
-                status: r.STATUS ?? r.status,
-                projeto: r.NOME_PROJETO ?? r.nome_projeto ?? null,
-                responsavel: r.NOME_RESPONSAVEL ?? r.nome_responsavel ?? null,
-                dataCriacao: r.DATA_CRIACAO ?? r.data_criacao,
-                prazoFinalizacao: r.PRAZO_FINALIZACAO ?? r.prazo_finalizacao
-            }));
-
-            return res.status(200).json(resultado);
-        } catch (erro) {
-            console.error('Erro ao listar demandas no Oracle:', erro);
-            return res.status(500).json({ mensagem: 'Erro ao consultar demandas no banco de dados.' });
-        } finally {
-            if (conexao) {
-                try { await conexao.close(); } catch (_) {}
+            if (typeof status !== 'string' || !status.trim()) {
+                return res.status(400).json({
+                    mensagem: 'Informe o novo status.'
+                });
             }
-        }
-    });
 
-    // Funcao app.get demandas id feita por Victor Marucci
-    app.get('/demandas/:id', async (req: Request, res: Response) => {
-        const id = Number(req.params.id);
+            const statusNovo = STATUS_VALIDOS.find(
+                s => normalizarStatus(s) === normalizarStatus(status)
+            );
 
-        if (!Number.isInteger(id) || id <= 0) {
-            return res.status(400).json({
-                error: 'ID inválido'
-            });
-        }
+            if (!statusNovo) {
+                return res.status(400).json({
+                    mensagem: 'Status inválido.'
+                });
+            }
 
-        let conexao: any;
-        try {
-            conexao = await conectarOracle();
-            const result = await conexao.execute(
-                `SELECT
-                    id,
+            let conexao: any;
+
+            try {
+                conexao = await conectarOracle();
+
+                const demandaRes = await conexao.execute(
+                    `SELECT id, data_criacao, projeto_id, responsavel_id,
+                            status, titulo, descricao, tipo, prioridade,
+                            prazo_finalizacao
+                    FROM demandas
+                    WHERE id = :id`,
+                    { id },
+                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                );
+
+                if (!demandaRes.rows || demandaRes.rows.length === 0) {
+                    return res.status(404).json({
+                        mensagem: 'Demanda não encontrada.'
+                    });
+                }
+
+                const demanda: any = demandaRes.rows[0];
+                const perfil = usuario.perfil;
+                const usuarioId = usuario.id;
+
+                // PERMISSÕES DO MEMBRO DA EQUIPE
+                if (perfil === 'Membro da Equipe') {
+
+                    if (Number(demanda.RESPONSAVEL_ID) !== Number(usuarioId)) {
+                        return res.status(403).json({
+                            mensagem: 'Você só pode alterar o status de demandas atribuídas a você.'
+                        });
+                    }
+
+                    if (!transicaoPermitida(demanda.STATUS, statusNovo, perfil)) {
+                        return res.status(403).json({
+                            mensagem: 'Você não tem permissão para realizar essa transição de status.'
+                        });
+                    }
+
+                    const ultimaAtualizacao = new Date().toISOString();
+
+                    await conexao.execute(
+                        `UPDATE demandas
+                        SET status = :status,
+                            ultima_atualizacao = :ultimaAtualizacao
+                        WHERE id = :id`,
+                        { id, status: statusNovo, ultimaAtualizacao }
+                    );
+
+                    if (normalizarStatus(demanda.STATUS) !== normalizarStatus(statusNovo)) {
+                        await conexao.execute(
+                            `INSERT INTO historico_demandas
+                            (demanda_id, usuario_id, campo_alterado,
+                            valor_anterior, valor_novo)
+                            VALUES (:demandaId, :usuarioId, :campo,
+                                    :anterior, :novo)`,
+                            {
+                                demandaId: id,
+                                usuarioId,
+                                campo: 'status',
+                                anterior: demanda.STATUS,
+                                novo: statusNovo
+                            }
+                        );
+                    }
+
+                    await conexao.commit();
+
+                    return res.status(200).json({
+                        mensagem: 'Status da demanda atualizado com sucesso!',
+                        status: statusNovo
+                    });
+                }
+
+                // CAMPOS OBRIGATÓRIOS PARA ADMINISTRADOR E LÍDER
+                const {
                     titulo,
                     descricao,
                     tipo,
                     prioridade,
-                    projeto_id,
-                    responsavel_id,
-                    status,
-                    data_criacao,
-                    ultima_atualizacao,
-                    prazo_finalizacao
-                 FROM demandas
-                 WHERE id = :id`,
-                { id },
-                { outFormat: oracledb.OUT_FORMAT_OBJECT }
-            );
+                    projeto,
+                    responsavel,
+                    prazoFinalizacao
+                } = req.body;
 
-            if (!result.rows || result.rows.length === 0) {
-                return res.status(404).json({ error: 'Demanda não encontrada' });
-            }
+                if (
+                    typeof titulo !== 'string' || !titulo.trim() ||
+                    typeof descricao !== 'string' || !descricao.trim() ||
+                    !tipo || !prioridade || !projeto
+                ) {
+                    return res.status(400).json({
+                        mensagem: 'Preencha todos os campos obrigatórios.'
+                    });
+                }
 
-            const d: any = result.rows[0];
-            return res.status(200).json({
-                id: d.ID ?? d.id,
-                titulo: d.TITULO ?? d.titulo,
-                descricao: d.DESCRICAO ?? d.descricao,
-                tipo: d.TIPO ?? d.tipo,
-                prioridade: d.PRIORIDADE ?? d.prioridade,
-                projeto: d.PROJETO_ID ?? d.projeto_id,
-                responsavel: d.RESPONSAVEL_ID ?? d.responsavel_id,
-                status: d.STATUS ?? d.status,
-                dataCriacao: d.DATA_CRIACAO ?? d.data_criacao,
-                ultimaAtualizacao: d.ULTIMA_ATUALIZACAO ?? d.ultima_atualizacao,
-                prazoFinalizacao: d.PRAZO_FINALIZACAO ?? d.prazo_finalizacao
-            });
-        } catch (erro) {
-            console.error('Erro ao buscar demanda por ID no Oracle:', erro);
-            return res.status(500).json({ error: 'Erro ao consultar demanda no banco de dados' });
-        } finally {
-            if (conexao) {
-                try { await conexao.close(); } catch (_) {}
+                if (!TIPOS_VALIDOS.includes(tipo)) {
+                    return res.status(400).json({
+                        mensagem: 'Tipo de demanda inválido.'
+                    });
+                }
+
+                if (!PRIORIDADES_VALIDAS.includes(prioridade)) {
+                    return res.status(400).json({
+                        mensagem: 'Prioridade inválida.'
+                    });
+                }
+
+                const projetoId = Number(projeto);
+
+                if (!Number.isInteger(projetoId) || projetoId <= 0) {
+                    return res.status(400).json({
+                        mensagem: 'Projeto inválido.'
+                    });
+                }
+
+                let responsavelId: number | null = null;
+
+                if (responsavel !== undefined && responsavel !== null && responsavel !== '') {
+                    responsavelId = Number(responsavel);
+
+                    if (!Number.isInteger(responsavelId) || responsavelId <= 0) {
+                        return res.status(400).json({
+                            mensagem: 'Responsável inválido.'
+                        });
+                    }
+                }
+
+                let prazo: string | null = null;
+
+                if (prazoFinalizacao !== undefined && prazoFinalizacao !== null && prazoFinalizacao !== '') {
+                    if (
+                        typeof prazoFinalizacao !== 'string' ||
+                        !/^\d{4}-\d{2}-\d{2}$/.test(prazoFinalizacao)
+                    ) {
+                        return res.status(400).json({
+                            mensagem: 'Prazo inválido. Utilize AAAA-MM-DD.'
+                        });
+                    }
+
+                    const data = new Date(prazoFinalizacao + 'T00:00:00Z');
+
+                    if (
+                        isNaN(data.getTime()) ||
+                        data.toISOString().substring(0, 10) !== prazoFinalizacao
+                    ) {
+                        return res.status(400).json({
+                            mensagem: 'Data de finalização inválida.'
+                        });
+                    }
+
+                    prazo = prazoFinalizacao;
+                }
+
+                // VALIDAR TRANSIÇÃO DE STATUS
+                if (!transicaoPermitida(demanda.STATUS, statusNovo, perfil)) {
+                    return res.status(400).json({
+                        mensagem: 'Transição de status não permitida.'
+                    });
+                }
+
+                // VALIDAR VÍNCULO DO LÍDER COM OS PROJETOS
+                if (perfil === 'Líder de Projeto') {
+                    const vinculos = await conexao.execute(
+                        `SELECT projeto_id
+                        FROM membros_projeto
+                        WHERE usuario_id = :usuarioId
+                        AND projeto_id IN (:projetoAtual, :projetoNovo)`,
+                        {
+                            usuarioId,
+                            projetoAtual: demanda.PROJETO_ID,
+                            projetoNovo: projetoId
+                        },
+                        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                    );
+
+                    const projetosVinculados = (vinculos.rows || []).map(
+                        (r: any) => Number(r.PROJETO_ID)
+                    );
+
+                    if (
+                        !projetosVinculados.includes(Number(demanda.PROJETO_ID)) ||
+                        !projetosVinculados.includes(projetoId)
+                    ) {
+                        return res.status(403).json({
+                            mensagem: 'Você não possui vínculo com um dos projetos envolvidos.'
+                        });
+                    }
+                }
+
+                const projRes = await conexao.execute(
+                    `SELECT id FROM projetos WHERE id = :id`,
+                    { id: projetoId },
+                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                );
+
+                if (!projRes.rows || projRes.rows.length === 0) {
+                    return res.status(400).json({
+                        mensagem: 'Projeto não encontrado.'
+                    });
+                }
+
+                if (responsavelId !== null) {
+                    const userRes = await conexao.execute(
+                        `SELECT id FROM usuarios WHERE id = :id`,
+                        { id: responsavelId },
+                        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                    );
+
+                    if (!userRes.rows || userRes.rows.length === 0) {
+                        return res.status(400).json({
+                            mensagem: 'Responsável não encontrado.'
+                        });
+                    }
+                }
+
+                const ultimaAtualizacao = new Date().toISOString();
+
+                // ATUALIZAR DEMANDA
+                await conexao.execute(
+                    `UPDATE demandas
+                    SET titulo = :titulo,
+                        descricao = :descricao,
+                        tipo = :tipo,
+                        prioridade = :prioridade,
+                        projeto_id = :projetoId,
+                        responsavel_id = :responsavelId,
+                        status = :status,
+                        ultima_atualizacao = :ultimaAtualizacao,
+                        prazo_finalizacao = :prazoFinalizacao
+                    WHERE id = :id`,
+                    {
+                        id,
+                        titulo: titulo.trim(),
+                        descricao: descricao.trim(),
+                        tipo,
+                        prioridade,
+                        projetoId,
+                        responsavelId,
+                        status: statusNovo,
+                        ultimaAtualizacao,
+                        prazoFinalizacao: prazo
+                    }
+                );
+
+                // REGISTRAR ALTERAÇÕES NO HISTÓRICO
+                const alteracoes = [
+                    ['titulo', demanda.TITULO, titulo.trim()],
+                    ['descricao', demanda.DESCRICAO, descricao.trim()],
+                    ['tipo', demanda.TIPO, tipo],
+                    ['prioridade', demanda.PRIORIDADE, prioridade],
+                    ['projeto_id', demanda.PROJETO_ID, projetoId],
+                    ['responsavel_id', demanda.RESPONSAVEL_ID, responsavelId],
+                    ['status', demanda.STATUS, statusNovo],
+                    ['prazo_finalizacao', demanda.PRAZO_FINALIZACAO, prazo]
+                ];
+
+                for (const [campo, anterior, novo] of alteracoes) {
+                    const valorAnterior = anterior == null ? null : String(anterior);
+                    const valorNovo = novo == null ? null : String(novo);
+
+                    if (valorAnterior !== valorNovo) {
+                        await conexao.execute(
+                            `INSERT INTO historico_demandas
+                            (demanda_id, usuario_id, campo_alterado,
+                            valor_anterior, valor_novo)
+                            VALUES (:demandaId, :usuarioId, :campo,
+                                    :anterior, :novo)`,
+                            {
+                                demandaId: id,
+                                usuarioId,
+                                campo,
+                                anterior: valorAnterior?.substring(0, 1000) ?? null,
+                                novo: valorNovo?.substring(0, 1000) ?? null
+                            }
+                        );
+                    }
+                }
+
+                await conexao.commit();
+
+                return res.status(200).json({
+                    mensagem: 'Demanda atualizada com sucesso!',
+                    demanda: {
+                        id,
+                        titulo: titulo.trim(),
+                        descricao: descricao.trim(),
+                        tipo,
+                        prioridade,
+                        projeto: projetoId,
+                        responsavel: responsavelId,
+                        status: statusNovo,
+                        dataCriacao: demanda.DATA_CRIACAO,
+                        ultimaAtualizacao,
+                        prazoFinalizacao: prazo
+                    }
+                });
+
+            } catch (erro) {
+                if (conexao) {
+                    try { await conexao.rollback(); } catch (_) {}
+                }
+
+                console.error('Erro ao atualizar demanda no Oracle:', erro);
+
+                return res.status(500).json({
+                    mensagem: 'Erro ao atualizar demanda no banco de dados.'
+                });
+
+            } finally {
+                if (conexao) {
+                    try { await conexao.close(); } catch (_) {}
+                }
             }
         }
-    });
+    );
+
+
+    // app.get demandas (listagem com filtros e busca) AUTOR: Eduardo Monteiro de Castro da Fonseca
+    
+    // Listar demandas conforme as permissões do usuário autenticado
+    app.get('/demandas',autenticar,verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),async (req: Request, res: Response) => {
+
+            const usuario = (req as any).usuario;
+            const usuarioId = usuario.id;
+            const perfil = usuario.perfil;
+
+            const busca = String(req.query.busca || '').trim().toLowerCase();
+            const status = String(req.query.status || '').trim().toLowerCase();
+            const prioridade = String(req.query.prioridade || '').trim().toLowerCase();
+            const tipo = String(req.query.tipo || '').trim().toLowerCase();
+            const projeto = String(req.query.projeto || '').trim();
+            const responsavel = String(req.query.responsavel || '').trim();
+
+            if (
+                projeto !== '' &&
+                (!Number.isInteger(Number(projeto)) || Number(projeto) <= 0)
+            ) {
+                return res.status(400).json({
+                    mensagem: 'Projeto inválido.'
+                });
+            }
+
+            if (
+                responsavel !== '' &&
+                (!Number.isInteger(Number(responsavel)) || Number(responsavel) <= 0)
+            ) {
+                return res.status(400).json({
+                    mensagem: 'Responsável inválido.'
+                });
+            }
+
+            let conexao: any;
+
+            try {
+                conexao = await conectarOracle();
+
+                let sql = `
+                    SELECT
+                        d.id,
+                        d.titulo,
+                        d.descricao,
+                        d.tipo,
+                        d.prioridade,
+                        d.status,
+                        d.data_criacao,
+                        d.prazo_finalizacao,
+                        p.nome AS nome_projeto,
+                        u.nome AS nome_responsavel
+                    FROM demandas d
+                    LEFT JOIN projetos p ON p.id = d.projeto_id
+                    LEFT JOIN usuarios u ON u.id = d.responsavel_id
+                    WHERE 1 = 1
+                `;
+
+                const binds: Record<string, any> = {};
+
+                // Administrador pode visualizar todas as demandas
+                if (perfil === 'Líder de Projeto') {
+
+                    sql += `
+                        AND EXISTS (
+                            SELECT 1
+                            FROM membros_projeto mp
+                            WHERE mp.projeto_id = d.projeto_id
+                            AND mp.usuario_id = :usuarioId
+                        )
+                    `;
+
+                    binds.usuarioId = usuarioId;
+
+                } else if (perfil === 'Membro da Equipe') {
+
+                    sql += `
+                        AND (
+                            EXISTS (
+                                SELECT 1
+                                FROM membros_projeto mp
+                                WHERE mp.projeto_id = d.projeto_id
+                                AND mp.usuario_id = :usuarioId
+                            )
+                            OR d.responsavel_id = :usuarioId
+                        )
+                    `;
+
+                    binds.usuarioId = usuarioId;
+                }
+
+                // Aplicar filtros selecionados pelo usuário
+                if (status !== '') {
+                    sql += ` AND LOWER(d.status) = :status`;
+                    binds.status = status;
+                }
+
+                if (prioridade !== '') {
+                    sql += ` AND LOWER(d.prioridade) = :prioridade`;
+                    binds.prioridade = prioridade;
+                }
+
+                if (tipo !== '') {
+                    sql += ` AND LOWER(d.tipo) = :tipo`;
+                    binds.tipo = tipo;
+                }
+
+                if (projeto !== '') {
+                    sql += ` AND d.projeto_id = :projetoId`;
+                    binds.projetoId = Number(projeto);
+                }
+
+                if (responsavel !== '') {
+                    sql += ` AND d.responsavel_id = :responsavelId`;
+                    binds.responsavelId = Number(responsavel);
+                }
+
+                if (busca !== '') {
+                    sql += `
+                        AND (
+                            LOWER(d.titulo) LIKE :busca
+                            OR LOWER(d.descricao) LIKE :busca
+                        )
+                    `;
+                    binds.busca = `%${busca}%`;
+                }
+
+                sql += ` ORDER BY d.id ASC`;
+
+                const result = await conexao.execute(sql, binds, {
+                    outFormat: oracledb.OUT_FORMAT_OBJECT
+                });
+
+                const resultado = (result.rows || []).map((r: any) => ({
+                    id: r.ID ?? r.id,
+                    titulo: r.TITULO ?? r.titulo,
+                    tipo: r.TIPO ?? r.tipo,
+                    prioridade: r.PRIORIDADE ?? r.prioridade,
+                    status: r.STATUS ?? r.status,
+                    projeto: r.NOME_PROJETO ?? r.nome_projeto ?? null,
+                    responsavel: r.NOME_RESPONSAVEL ?? r.nome_responsavel ?? null,
+                    dataCriacao: r.DATA_CRIACAO ?? r.data_criacao,
+                    prazoFinalizacao: r.PRAZO_FINALIZACAO ?? r.prazo_finalizacao
+                }));
+
+                return res.status(200).json(resultado);
+
+            } catch (erro) {
+                console.error('Erro ao listar demandas no Oracle:', erro);
+
+                return res.status(500).json({
+                    mensagem: 'Erro ao consultar demandas no banco de dados.'
+                });
+
+            } finally {
+                if (conexao) {
+                    try {
+                        await conexao.close();
+                    } catch (_) {}
+                }
+            }
+        }
+    );
+
+
+    // Funcao app.get demandas id feita por Victor Marucci
+    
+    app.get(
+        '/demandas/:id',
+        autenticar,
+        verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
+        async (req: Request, res: Response) => {
+
+            const id = Number(req.params.id);
+            const usuario = (req as any).usuario;
+
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({
+                    error: 'ID inválido'
+                });
+            }
+
+            let conexao: any;
+
+            try {
+                conexao = await conectarOracle();
+
+                let sql = `
+                    SELECT
+                        id,
+                        titulo,
+                        descricao,
+                        tipo,
+                        prioridade,
+                        projeto_id,
+                        responsavel_id,
+                        status,
+                        data_criacao,
+                        ultima_atualizacao,
+                        prazo_finalizacao
+                    FROM demandas
+                    WHERE id = :id
+                `;
+
+                const binds: Record<string, any> = { id };
+
+                if (usuario.perfil === 'Líder de Projeto') {
+                    sql += `
+                        AND EXISTS (
+                            SELECT 1
+                            FROM membros_projeto mp
+                            WHERE mp.projeto_id = demandas.projeto_id
+                            AND mp.usuario_id = :usuarioId
+                        )
+                    `;
+
+                    binds.usuarioId = usuario.id;
+
+                } else if (usuario.perfil === 'Membro da Equipe') {
+                    sql += `
+                        AND (
+                            EXISTS (
+                                SELECT 1
+                                FROM membros_projeto mp
+                                WHERE mp.projeto_id = demandas.projeto_id
+                                AND mp.usuario_id = :usuarioId
+                            )
+                            OR responsavel_id = :usuarioId
+                        )
+                    `;
+
+                    binds.usuarioId = usuario.id;
+                }
+
+                const result = await conexao.execute(
+                    sql,
+                    binds,
+                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                );
+
+                if (!result.rows || result.rows.length === 0) {
+                    return res.status(404).json({
+                        error: 'Demanda não encontrada'
+                    });
+                }
+
+                const d: any = result.rows[0];
+
+                return res.status(200).json({
+                    id: d.ID ?? d.id,
+                    titulo: d.TITULO ?? d.titulo,
+                    descricao: d.DESCRICAO ?? d.descricao,
+                    tipo: d.TIPO ?? d.tipo,
+                    prioridade: d.PRIORIDADE ?? d.prioridade,
+                    projeto: d.PROJETO_ID ?? d.projeto_id,
+                    responsavel: d.RESPONSAVEL_ID ?? d.responsavel_id,
+                    status: d.STATUS ?? d.status,
+                    dataCriacao: d.DATA_CRIACAO ?? d.data_criacao,
+                    ultimaAtualizacao: d.ULTIMA_ATUALIZACAO ?? d.ultima_atualizacao,
+                    prazoFinalizacao: d.PRAZO_FINALIZACAO ?? d.prazo_finalizacao
+                });
+
+            } catch (erro) {
+                console.error('Erro ao buscar demanda por ID no Oracle:', erro);
+
+                return res.status(500).json({
+                    error: 'Erro ao consultar demanda no banco de dados'
+                });
+
+            } finally {
+                if (conexao) {
+                    try {
+                        await conexao.close();
+                    } catch (_) {}
+                }
+            }
+        }
+    );
+
 
     // Funcao app.get demandas id comentarios feita por Victor Marucci
-    app.get('/demandas/:id/comentarios', async (req: Request, res: Response) => {
-        const id = Number(req.params.id);
+    
+    app.get(
+        '/demandas/:id/comentarios',
+        autenticar,
+        verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
+        async (req: Request, res: Response) => {
 
-        if (!Number.isInteger(id) || id <= 0) {
-            return res.status(400).json({
-                error: 'ID inválido'
-            });
-        }
+            const id = Number(req.params.id);
+            const usuario = (req as any).usuario;
 
-        let conexao: any;
-        try {
-            conexao = await conectarOracle();
-
-            const demandaRes = await conexao.execute(
-                `SELECT id FROM demandas WHERE id = :id`,
-                { id },
-                { outFormat: oracledb.OUT_FORMAT_OBJECT }
-            );
-            if (!demandaRes.rows || demandaRes.rows.length === 0) {
-                return res.status(404).json({ error: 'Demanda não encontrada' });
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({
+                    error: 'ID inválido'
+                });
             }
 
-            const comRes = await conexao.execute(
-                `SELECT
-                    c.id,
-                    c.demanda_id,
-                    c.usuario_id,
-                    c.texto,
-                    c.data_criacao,
-                    u.nome AS nome_usuario
-                 FROM comentarios c
-                 LEFT JOIN usuarios u ON u.id = c.usuario_id
-                 WHERE c.demanda_id = :id
-                 ORDER BY c.id ASC`,
-                { id },
-                { outFormat: oracledb.OUT_FORMAT_OBJECT }
-            );
+            let conexao: any;
 
-            const comentariosComNome = (comRes.rows || []).map((c: any) => ({
-                id: c.ID ?? c.id,
-                demandaId: c.DEMANDA_ID ?? c.demanda_id,
-                usuarioId: c.USUARIO_ID ?? c.usuario_id,
-                texto: c.TEXTO ?? c.texto,
-                dataCriacao: c.DATA_CRIACAO ?? c.data_criacao,
-                nomeUsuario: c.NOME_USUARIO ?? c.nome_usuario ?? 'Usuário desconhecido'
-            }));
+            try {
+                conexao = await conectarOracle();
 
-            return res.status(200).json(comentariosComNome);
-        } catch (erro) {
-            console.error('Erro ao buscar comentários no Oracle:', erro);
-            return res.status(500).json({ error: 'Erro ao consultar comentários no banco de dados' });
-        } finally {
-            if (conexao) {
-                try { await conexao.close(); } catch (_) {}
+                let sqlDemanda = `
+                    SELECT id
+                    FROM demandas
+                    WHERE id = :id
+                `;
+
+                const binds: Record<string, any> = { id };
+
+                if (usuario.perfil === 'Líder de Projeto') {
+                    sqlDemanda += `
+                        AND EXISTS (
+                            SELECT 1
+                            FROM membros_projeto mp
+                            WHERE mp.projeto_id = demandas.projeto_id
+                            AND mp.usuario_id = :usuarioId
+                        )
+                    `;
+                    binds.usuarioId = usuario.id;
+
+                } else if (usuario.perfil === 'Membro da Equipe') {
+                    sqlDemanda += `
+                        AND (
+                            EXISTS (
+                                SELECT 1
+                                FROM membros_projeto mp
+                                WHERE mp.projeto_id = demandas.projeto_id
+                                AND mp.usuario_id = :usuarioId
+                            )
+                            OR demandas.responsavel_id = :usuarioId
+                        )
+                    `;
+                    binds.usuarioId = usuario.id;
+                }
+
+                const demandaRes = await conexao.execute(
+                    sqlDemanda,
+                    binds,
+                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                );
+
+                if (!demandaRes.rows || demandaRes.rows.length === 0) {
+                    return res.status(404).json({
+                        error: 'Demanda não encontrada'
+                    });
+                }
+
+                const comRes = await conexao.execute(
+                    `SELECT
+                        c.id,
+                        c.demanda_id,
+                        c.usuario_id,
+                        c.texto,
+                        c.data_criacao,
+                        u.nome AS nome_usuario
+                    FROM comentarios c
+                    LEFT JOIN usuarios u ON u.id = c.usuario_id
+                    WHERE c.demanda_id = :id
+                    ORDER BY c.id ASC`,
+                    { id },
+                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                );
+
+                const comentariosComNome = (comRes.rows || []).map((c: any) => ({
+                    id: c.ID ?? c.id,
+                    demandaId: c.DEMANDA_ID ?? c.demanda_id,
+                    usuarioId: c.USUARIO_ID ?? c.usuario_id,
+                    texto: c.TEXTO ?? c.texto,
+                    dataCriacao: c.DATA_CRIACAO ?? c.data_criacao,
+                    nomeUsuario: c.NOME_USUARIO ?? c.nome_usuario ?? 'Usuário desconhecido'
+                }));
+
+                return res.status(200).json(comentariosComNome);
+
+            } catch (erro) {
+                console.error('Erro ao buscar comentários no Oracle:', erro);
+
+                return res.status(500).json({
+                    error: 'Erro ao consultar comentários no banco de dados'
+                });
+
+            } finally {
+                if (conexao) {
+                    try {
+                        await conexao.close();
+                    } catch (_) {}
+                }
             }
         }
-    });
+    );
 
     // Funcao app.post demandas id comentarios feita por Victor Marucci
-    app.post('/demandas/:id/comentarios', async (req: Request, res: Response) => {
-        const id = Number(req.params.id);
+    
+    app.post(
+        '/demandas/:id/comentarios',
+        autenticar,
+        verificarPerfil('Membro da Equipe'),
+        async (req: Request, res: Response) => {
 
-        if (!Number.isInteger(id) || id <= 0) {
-            return res.status(400).json({
-                error: 'ID inválido'
-            });
-        }
+            const id = Number(req.params.id);
+            const usuario = (req as any).usuario;
+            const usuarioId = usuario.id;
 
-        const { usuarioId, texto } = req.body;
-
-        if (typeof texto !== 'string' || texto.trim().length === 0) {
-            return res.status(400).json({
-                error: 'O comentário não pode ser vazio'
-            });
-        }
-
-        if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
-            return res.status(400).json({
-                error: 'ID do usuário inválido'
-            });
-        }
-
-        let conexao: any;
-        try {
-            conexao = await conectarOracle();
-
-            const demandaRes = await conexao.execute(
-                `SELECT id FROM demandas WHERE id = :id`,
-                { id },
-                { outFormat: oracledb.OUT_FORMAT_OBJECT }
-            );
-            if (!demandaRes.rows || demandaRes.rows.length === 0) {
-                return res.status(404).json({
-                    error: 'Demanda não encontrada'
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({
+                    error: 'ID inválido'
                 });
             }
 
-            const userRes = await conexao.execute(
-                `SELECT id FROM usuarios WHERE id = :id`,
-                { id: usuarioId },
-                { outFormat: oracledb.OUT_FORMAT_OBJECT }
-            );
-            if (!userRes.rows || userRes.rows.length === 0) {
-                return res.status(404).json({
-                    error: 'Usuário não encontrado'
+            const { texto } = req.body;
+
+            if (typeof texto !== 'string' || texto.trim().length === 0) {
+                return res.status(400).json({
+                    error: 'O comentário não pode ser vazio'
                 });
             }
 
-            const dataCriacao = new Date().toISOString();
-            const textoLimpo = texto.trim();
+            let conexao: any;
 
-            const insertRes = await conexao.execute(
-                `INSERT INTO comentarios (
-                    demanda_id,
-                    usuario_id,
-                    texto,
-                    data_criacao
-                ) VALUES (
-                    :demandaId,
-                    :usuarioId,
-                    :texto,
-                    :dataCriacao
-                ) RETURNING id INTO :id`,
-                {
+            try {
+                conexao = await conectarOracle();
+
+                const demandaRes = await conexao.execute(
+                    `SELECT id
+                    FROM demandas
+                    WHERE id = :id
+                    AND (
+                        EXISTS (
+                            SELECT 1
+                            FROM membros_projeto mp
+                            WHERE mp.projeto_id = demandas.projeto_id
+                            AND mp.usuario_id = :usuarioId
+                        )
+                        OR demandas.responsavel_id = :usuarioId
+                    )`,
+                    { id, usuarioId },
+                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                );
+
+                if (!demandaRes.rows || demandaRes.rows.length === 0) {
+                    return res.status(404).json({
+                        error: 'Demanda não encontrada ou sem permissão de acesso'
+                    });
+                }
+
+                const dataCriacao = new Date().toISOString();
+                const textoLimpo = texto.trim();
+
+                const insertRes = await conexao.execute(
+                    `INSERT INTO comentarios (
+                        demanda_id,
+                        usuario_id,
+                        texto,
+                        data_criacao
+                    ) VALUES (
+                        :demandaId,
+                        :usuarioId,
+                        :texto,
+                        :dataCriacao
+                    ) RETURNING id INTO :id`,
+                    {
+                        demandaId: id,
+                        usuarioId,
+                        texto: textoLimpo,
+                        dataCriacao,
+                        id: { type: oracledb.NUMBER, dir: oracledb.BIND_OUT }
+                    },
+                    { autoCommit: true }
+                );
+
+                const novoId = Array.isArray((insertRes.outBinds as any)?.id)
+                    ? (insertRes.outBinds as any).id[0]
+                    : (insertRes.outBinds as any)?.id;
+
+                const novoComentario = {
+                    id: novoId,
                     demandaId: id,
                     usuarioId,
                     texto: textoLimpo,
-                    dataCriacao,
-                    id: { type: oracledb.NUMBER, dir: oracledb.BIND_OUT }
-                },
-                { autoCommit: true }
-            );
+                    dataCriacao
+                };
 
-            const novoId = Array.isArray((insertRes.outBinds as any)?.id)
-                ? (insertRes.outBinds as any).id[0]
-                : (insertRes.outBinds as any)?.id;
+                return res.status(201).json({
+                    mensagem: 'Comentário cadastrado com sucesso!',
+                    comentario: novoComentario
+                });
 
-            const novoComentario = {
-                id: novoId,
-                demandaId: id,
-                usuarioId,
-                texto: textoLimpo,
-                dataCriacao
-            };
+            } catch (erro) {
+                console.error('Erro ao inserir comentário no Oracle:', erro);
 
-            return res.status(201).json({
-                mensagem: 'Comentário cadastrado com sucesso!',
-                comentario: novoComentario
-            });
-        } catch (erro) {
-            console.error('Erro ao inserir comentário no Oracle:', erro);
-            return res.status(500).json({ error: 'Erro ao cadastrar comentário no banco de dados' });
-        } finally {
-            if (conexao) {
-                try { await conexao.close(); } catch (_) {}
+                return res.status(500).json({
+                    error: 'Erro ao cadastrar comentário no banco de dados'
+                });
+
+            } finally {
+                if (conexao) {
+                    try {
+                        await conexao.close();
+                    } catch (_) {}
+                }
             }
         }
-    });
+    );
 }

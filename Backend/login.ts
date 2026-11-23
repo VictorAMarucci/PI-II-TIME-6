@@ -4,6 +4,7 @@
 import { Express, Request, Response } from 'express';
 import oracledb from 'oracledb';
 import { obterConexao } from './db';
+import jwt from 'jsonwebtoken';
 
 // Configuração das rotas de login e usuários
 export function configurarRotasLogin(app: Express) {
@@ -87,13 +88,35 @@ export function configurarRotasLogin(app: Express) {
                 });
             }
 
-            // Retornar dados do usuário sem a senha
+            // Verificar se a chave secreta está configurada
+            const segredo = process.env.JWT_SECRET;
+
+            if (!segredo) {
+                return res.status(500).json({
+                    mensagem: 'Chave de autenticação não configurada.'
+                });
+            }
+
+            // Gerar token JWT
+            const token = jwt.sign(
+                {
+                    id: usuario.ID,
+                    perfil: usuario.PERFIL
+                },
+                segredo,
+                {
+                    expiresIn: '8h'
+                }
+            );
+
+            // Retornar dados do usuário e token
             return res.status(200).json({
                 mensagem: 'Login realizado com sucesso!',
+                token,
                 usuario: {
                     id: usuario.ID,
                     nome: usuario.NOME,
-                    email: usuario.EMAIL,
+                    email: usuario.EMAIL,   
                     perfil: usuario.PERFIL
                 }
             });
