@@ -111,10 +111,10 @@ formulario.addEventListener("submit", async function(event) {
         sessionStorage.setItem("usuarioNome", dados.usuario.nome);
 
         // REDIRECIONAR PARA O DASHBOARD
-
         window.location.href = "dashboard.html";
+        sessionStorage.setItem("token", dados.token);
 
-    } catch (erro) {
+    } catch (erro) {    
 
         mostrarErro(
             senha,

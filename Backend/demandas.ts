@@ -1,18 +1,18 @@
 // Autor: Leonardo Fiorini
 import { Express, Request, Response } from 'express';
 import oracledb from 'oracledb';
-import { conectarOracle } from './db';
+import { obterConexao } from './db';
 import { autenticar, verificarPerfil } from './auth';
 
 const TIPOS_VALIDOS = ['Tarefa', 'Defeito', 'Melhoria', 'Documentação'];
-const PRIORIDADES_VALIDAS = ['Crítica', 'Alta', 'Média', 'Baixa'];
+const PRIORIDADES_VALIDAS = ['Critica', 'Alta', 'Media', 'Baixa'];
 
 export function configurarRotasDemandas(app: Express) {
     // Buscar projetos no Oracle
     app.get('/projetos', async (req: Request, res: Response) => {
         let conexao: any;
         try {
-            conexao = await conectarOracle();
+            conexao = await obterConexao();
             const resultado = await conexao.execute(
                 `SELECT id, nome FROM projetos ORDER BY id ASC`,
                 [],
@@ -90,7 +90,7 @@ export function configurarRotasDemandas(app: Express) {
             }
         }
 
-        let prazo: string | null = null;
+        let prazo: Date | null = null;
         if (prazoFinalizacao !== undefined && prazoFinalizacao !== null && prazoFinalizacao !== '') {
             if (
                 typeof prazoFinalizacao !== 'string' ||
@@ -109,12 +109,12 @@ export function configurarRotasDemandas(app: Express) {
                     mensagem: 'Data de finalização inválida.'
                 });
             }
-            prazo = prazoFinalizacao;
+            prazo = new Date(`${prazoFinalizacao}T00:00:00`);
         }
 
         let conexao: any;
         try {
-            conexao = await conectarOracle();
+            conexao = await obterConexao();
 
             const projRes = await conexao.execute(
                 `SELECT id FROM projetos WHERE id = :id`,
@@ -162,7 +162,7 @@ export function configurarRotasDemandas(app: Express) {
                 }
             }
 
-            const dataAtual = new Date().toISOString();
+            const dataAtual = new Date();
 
             const insertRes = await conexao.execute(
                 `INSERT INTO demandas (
@@ -195,7 +195,7 @@ export function configurarRotasDemandas(app: Express) {
                     prioridade,
                     projetoId,
                     responsavelId,
-                    status: 'aberta',
+                    status: 'Aberta',
                     dataCriacao: dataAtual,
                     ultimaAtualizacao: dataAtual,
                     prazoFinalizacao: prazo,
@@ -216,7 +216,7 @@ export function configurarRotasDemandas(app: Express) {
                 prioridade,
                 projeto: projetoId,
                 responsavel: responsavelId,
-                status: 'aberta',
+                status: 'Aberta',
                 dataCriacao: dataAtual,
                 ultimaAtualizacao: dataAtual,
                 prazoFinalizacao: prazo
@@ -250,8 +250,8 @@ export function configurarRotasDemandas(app: Express) {
             const STATUS_VALIDOS = [
                 'Aberta',
                 'Em andamento',
-                'Em revisão',
-                'Concluída',
+                'Em revisao',
+                'Concluida',
                 'Cancelada'
             ];
 
@@ -312,7 +312,7 @@ export function configurarRotasDemandas(app: Express) {
             let conexao: any;
 
             try {
-                conexao = await conectarOracle();
+                conexao = await obterConexao();
 
                 const demandaRes = await conexao.execute(
                     `SELECT id, data_criacao, projeto_id, responsavel_id,
@@ -437,7 +437,7 @@ export function configurarRotasDemandas(app: Express) {
                     }
                 }
 
-                let prazo: string | null = null;
+                let prazo: Date | null = null;
 
                 if (prazoFinalizacao !== undefined && prazoFinalizacao !== null && prazoFinalizacao !== '') {
                     if (
@@ -460,7 +460,7 @@ export function configurarRotasDemandas(app: Express) {
                         });
                     }
 
-                    prazo = prazoFinalizacao;
+                    prazo = new Date(`${prazoFinalizacao}T00:00:00`);
                 }
 
                 // VALIDAR TRANSIÇÃO DE STATUS
@@ -664,7 +664,7 @@ export function configurarRotasDemandas(app: Express) {
             let conexao: any;
 
             try {
-                conexao = await conectarOracle();
+                conexao = await obterConexao();
 
                 let sql = `
                     SELECT
@@ -811,7 +811,7 @@ export function configurarRotasDemandas(app: Express) {
             let conexao: any;
 
             try {
-                conexao = await conectarOracle();
+                conexao = await obterConexao();
 
                 let sql = `
                     SELECT
@@ -926,7 +926,7 @@ export function configurarRotasDemandas(app: Express) {
             let conexao: any;
 
             try {
-                conexao = await conectarOracle();
+                conexao = await obterConexao();
 
                 let sqlDemanda = `
                     SELECT id
@@ -1047,7 +1047,7 @@ export function configurarRotasDemandas(app: Express) {
             let conexao: any;
 
             try {
-                conexao = await conectarOracle();
+                conexao = await obterConexao();
 
                 const demandaRes = await conexao.execute(
                     `SELECT id

@@ -76,10 +76,13 @@ formulario.addEventListener("submit", async function (evento) {
     };
 
     try {
+        const token = sessionStorage.getItem("token");
+
         const resposta = await fetch("http://localhost:3000/demandas", {
             method: "POST",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
             },
             body: JSON.stringify(demanda)
         });
