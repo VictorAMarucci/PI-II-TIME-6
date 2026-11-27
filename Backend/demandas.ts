@@ -628,7 +628,215 @@ export function configurarRotasDemandas(app: Express) {
 
 
     // app.get demandas (listagem com filtros e busca) AUTOR: Eduardo Monteiro de Castro da Fonseca
-    
+
+    app.get(
+        '/demandas',
+        autenticar,
+        verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
+        async (req: Request, res: Response) => {
+
+            const usuario = (req as any).usuario;
+
+            const busca = String(req.query.busca || '').trim().toLowerCase();
+            const status = String(req.query.status || '').trim().toLowerCase();
+            const prioridade = String(req.query.prioridade || '').trim().toLowerCase();
+            const tipo = String(req.query.tipo || '').trim().toLowerCase();
+            const projeto = String(req.query.projeto || '').trim();
+            const responsavel = String(req.query.responsavel || '').trim();
+
+            if (projeto !== '' && isNaN(Number(projeto))) {
+                return res.status(400).json({
+                    mensagem: 'Projeto inválido.'
+                });
+            }
+
+            if (responsavel !== '' && isNaN(Number(responsavel))) {
+                return res.status(400).json({
+                    mensagem: 'Responsável inválido.'
+                });
+            }
+
+            let conexao: any;
+
+            try {
+                conexao = await obterConexao();
+
+                // demandas que o usuário pode ver
+                let sql = `
+                    SELECT
+                        d.id,
+                        d.titulo,
+                        d.descricao,
+                        d.tipo,
+                        d.prioridade,
+                        d.status,
+                        d.projeto_id,
+                        d.responsavel_id,
+                        d.data_criacao,
+                        d.prazo_finalizacao
+                    FROM demandas d
+                    WHERE 1 = 1
+                `;
+
+                const binds: Record<string, any> = {};
+
+                // administrador 
+                if (usuario.perfil === 'Líder de Projeto') {
+                    sql += `
+                        AND EXISTS (
+                            SELECT 1
+                            FROM membros_projeto mp
+                            WHERE mp.projeto_id = d.projeto_id
+                            AND mp.usuario_id = :usuarioId
+                        )
+                    `;
+                    binds.usuarioId = usuario.id;
+
+                } else if (usuario.perfil === 'Membro da Equipe') {
+                    sql += `
+                        AND (
+                            EXISTS (
+                                SELECT 1
+                                FROM membros_projeto mp
+                                WHERE mp.projeto_id = d.projeto_id
+                                AND mp.usuario_id = :usuarioId
+                            )
+                            OR d.responsavel_id = :usuarioId
+                        )
+                    `;
+                    binds.usuarioId = usuario.id;
+                }
+
+                sql += ` ORDER BY d.id ASC`;
+
+                const demandasRes = await conexao.execute(sql, binds, {
+                    outFormat: oracledb.OUT_FORMAT_OBJECT
+                });
+
+                // Projetos
+                const projetosRes = await conexao.execute(
+                    `SELECT id, nome FROM projetos`,
+                    [],
+                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                );
+
+                // Usuários 
+                const usuariosRes = await conexao.execute(
+                    `SELECT id, nome FROM usuarios`,
+                    [],
+                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                );
+
+                // converte as linhas do Oracle 
+                const demandas = (demandasRes.rows || []).map((r: any) => ({
+                    id: r.ID ?? r.id,
+                    titulo: r.TITULO ?? r.titulo ?? '',
+                    descricao: r.DESCRICAO ?? r.descricao ?? '',
+                    tipo: r.TIPO ?? r.tipo ?? '',
+                    prioridade: r.PRIORIDADE ?? r.prioridade ?? '',
+                    status: r.STATUS ?? r.status ?? '',
+                    projeto: Number(r.PROJETO_ID ?? r.projeto_id),
+                    responsavel: (r.RESPONSAVEL_ID ?? r.responsavel_id) == null
+                        ? null
+                        : Number(r.RESPONSAVEL_ID ?? r.responsavel_id),
+                    dataCriacao: r.DATA_CRIACAO ?? r.data_criacao,
+                    prazoFinalizacao: r.PRAZO_FINALIZACAO ?? r.prazo_finalizacao
+                }));
+
+                const projetos = (projetosRes.rows || []).map((r: any) => ({
+                    id: Number(r.ID ?? r.id),
+                    nome: r.NOME ?? r.nome
+                }));
+
+                const usuarios = (usuariosRes.rows || []).map((r: any) => ({
+                    id: Number(r.ID ?? r.id),
+                    nome: r.NOME ?? r.nome
+                }));
+
+            
+                const resultado: any[] = [];
+
+                for (let i = 0; i < demandas.length; i++) {
+
+                    const d = demandas[i];
+                    let passa = true;
+
+                    if (status !== '' && d.status.toLowerCase() !== status) {
+                        passa = false;
+                    }
+
+                    if (prioridade !== '' && d.prioridade.toLowerCase() !== prioridade) {
+                        passa = false;
+                    }
+
+                    if (tipo !== '' && d.tipo.toLowerCase() !== tipo) {
+                        passa = false;
+                    }
+
+                    if (projeto !== '' && d.projeto !== Number(projeto)) {
+                        passa = false;
+                    }
+
+                    if (responsavel !== '' && d.responsavel !== Number(responsavel)) {
+                        passa = false;
+                    }
+
+                    if (busca !== '') {
+                        const noTitulo = d.titulo.toLowerCase().includes(busca);
+                        const naDescricao = d.descricao.toLowerCase().includes(busca);
+
+                        if (!noTitulo && !naDescricao) {
+                            passa = false;
+                        }
+                    }
+
+                    if (passa) {
+
+                        const projetoEncontrado = projetos.find(p => p.id === d.projeto);
+                        const usuarioEncontrado = usuarios.find(u => u.id === d.responsavel);
+
+                        let nomeProjeto: string | null = null;
+                        if (projetoEncontrado) {
+                            nomeProjeto = projetoEncontrado.nome;
+                        }
+
+                        let nomeResponsavel: string | null = null;
+                        if (usuarioEncontrado) {
+                            nomeResponsavel = usuarioEncontrado.nome;
+                        }
+
+                        resultado.push({
+                            id: d.id,
+                            titulo: d.titulo,
+                            tipo: d.tipo,
+                            prioridade: d.prioridade,
+                            status: d.status,
+                            projeto: nomeProjeto,
+                            responsavel: nomeResponsavel,
+                            dataCriacao: d.dataCriacao,
+                            prazoFinalizacao: d.prazoFinalizacao
+                        });
+                    }
+                }
+
+                return res.status(200).json(resultado);
+
+            } catch (erro) {
+                console.error('Erro ao listar demandas no Oracle:', erro);
+
+                return res.status(500).json({
+                    mensagem: 'Erro ao consultar demandas no banco de dados.'
+                });
+
+            } finally {
+                if (conexao) {
+                    try {
+                        await conexao.close();
+                    } catch (_) {}
+                }
+            }
+        }
+    );
     // Listar demandas conforme as permissões do usuário autenticado
    
 
