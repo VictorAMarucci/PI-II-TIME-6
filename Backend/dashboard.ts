@@ -1,9 +1,30 @@
-
 // AUTOR: GUSTAVO MARTINS MISSAWA
 
 import { Express, Request, Response } from 'express';
 import oracledb from 'oracledb';
 import { obterConexao } from './db';
+
+// Tira acento e deixa minúsculo, para comparar "Crítica" com "Critica"
+function semAcento(texto: any): string {
+    return String(texto || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
+// Descobre o nome oficial (com acento) de um valor que veio do banco.Se não achar nenhum igual, devolve vazio.
+function acharNome(valor: any, lista: string[]): string {
+    const procurado = semAcento(valor);
+
+    for (let i = 0; i < lista.length; i++) {
+        if (semAcento(lista[i]) === procurado) {
+            return lista[i];
+        }
+    }
+
+    return '';
+}
 
 export function configurarRotasDashboard(app: Express) {
 
@@ -39,59 +60,38 @@ export function configurarRotasDashboard(app: Express) {
 
             const total = demandas.length;
 
-            const prioridade = {
-                Crítica: 0,
-                Alta: 0,
-                Média: 0,
-                Baixa: 0
-            };
+            // Listas com os nomes oficiais
+            const listaPrioridades = ['Crítica', 'Alta', 'Média', 'Baixa'];
+            const listaStatus = ['Aberta', 'Em andamento', 'Em revisão', 'Concluída', 'Cancelada'];
+            const listaTipos = ['Tarefa', 'Defeito', 'Melhoria', 'Documentação'];
 
-            const status = {
-                Aberta: 0,
-                "Em andamento": 0,
-                "Em revisão": 0,
-                Concluída: 0,
-                Cancelada: 0
-            };
+            // Contadores (todos começam em zero)
+            const prioridade: Record<string, number> = {};
+            const status: Record<string, number> = {};
+            const tipo: Record<string, number> = {};
+            const matriz: Record<string, Record<string, number>> = {};
 
-            const tipo = {
-                Tarefa: 0,
-                Defeito: 0,
-                Melhoria: 0,
-                Documentação: 0
-            };
+            for (let i = 0; i < listaPrioridades.length; i++) {
+                prioridade[listaPrioridades[i]] = 0;
+                matriz[listaPrioridades[i]] = {};
 
-            // Matriz de prioridade por tipo
-            const matriz: Record<string, Record<string, number>> = {
-                'Crítica': {
-                    Defeito: 0,
-                    Tarefa: 0,
-                    Melhoria: 0,
-                    Documentação: 0
-                },
-                'Alta': {
-                    Defeito: 0,
-                    Tarefa: 0,
-                    Melhoria: 0,
-                    Documentação: 0
-                },
-                'Média': {
-                    Defeito: 0,
-                    Tarefa: 0,
-                    Melhoria: 0,
-                    Documentação: 0
-                },
-                'Baixa': {
-                    Defeito: 0,
-                    Tarefa: 0,
-                    Melhoria: 0,
-                    Documentação: 0
+                for (let j = 0; j < listaTipos.length; j++) {
+                    matriz[listaPrioridades[i]][listaTipos[j]] = 0;
                 }
-            };
+            }
+
+            for (let i = 0; i < listaStatus.length; i++) {
+                status[listaStatus[i]] = 0;
+            }
+
+            for (let i = 0; i < listaTipos.length; i++) {
+                tipo[listaTipos[i]] = 0;
+            }
 
             const criticasEmAberto: any[] = [];
             const proximasDoPrazo: any[] = [];
 
+            // Data de hoje no formato AAAA-MM-DD
             const dataAtual = new Date();
 
             const ano = dataAtual.getFullYear();
@@ -100,6 +100,7 @@ export function configurarRotasDashboard(app: Express) {
 
             const hoje = `${ano}-${mes}-${dia}`;
 
+            // Data de hoje + 3 dias
             const dataLimite = new Date();
             dataLimite.setDate(dataLimite.getDate() + 3);
 
@@ -113,68 +114,47 @@ export function configurarRotasDashboard(app: Express) {
 
                 const d = demandas[i];
 
-                // Matriz de prioridade por tipo
-                if (matriz[d.prioridade] &&
-                    matriz[d.prioridade][d.tipo] !== undefined) {
+                // Converte para o nome oficial (com acento)
+                const nomePrioridade = acharNome(d.prioridade, listaPrioridades);
+                const nomeStatus = acharNome(d.status, listaStatus);
+                const nomeTipo = acharNome(d.tipo, listaTipos);
 
-                    matriz[d.prioridade][d.tipo]++;
+                // Troca os valores da demanda pelos nomes oficiais,
+                // assim a tela sempre recebe tudo padronizado
+                d.prioridade = nomePrioridade || d.prioridade;
+                d.status = nomeStatus || d.status;
+                d.tipo = nomeTipo || d.tipo;
+
+                // Contagem por prioridade
+                if (nomePrioridade) {
+                    prioridade[nomePrioridade]++;
                 }
 
                 // Contagem por status
-                if (d.status === "Aberta") {
-                    status.Aberta++;
-                }
-                else if (d.status === "Em andamento") {
-                    status["Em andamento"]++;
-                }
-                else if (d.status === "Em revisão") {
-                    status["Em revisão"]++;
-                }
-                else if (d.status === "Concluída") {
-                    status.Concluída++;
-                }
-                else if (d.status === "Cancelada") {
-                    status.Cancelada++;
-                }
-
-                // Contagem por prioridade
-                if (d.prioridade === "Crítica") {
-                    prioridade.Crítica++;
-                }
-                else if (d.prioridade === "Alta") {
-                    prioridade.Alta++;
-                }
-                else if (d.prioridade === "Média") {
-                    prioridade.Média++;
-                }
-                else if (d.prioridade === "Baixa") {
-                    prioridade.Baixa++;
+                if (nomeStatus) {
+                    status[nomeStatus]++;
                 }
 
                 // Contagem por tipo
-                if (d.tipo === "Tarefa") {
-                    tipo.Tarefa++;
+                if (nomeTipo) {
+                    tipo[nomeTipo]++;
                 }
-                else if (d.tipo === "Defeito") {
-                    tipo.Defeito++;
-                }
-                else if (d.tipo === "Melhoria") {
-                    tipo.Melhoria++;
-                }
-                else if (d.tipo === "Documentação") {
-                    tipo.Documentação++;
+
+                // Matriz de prioridade por tipo
+                if (nomePrioridade && nomeTipo) {
+                    matriz[nomePrioridade][nomeTipo]++;
                 }
 
                 const emAberto =
-                    d.status !== "Concluída" &&
-                    d.status !== "Cancelada";
+                    nomeStatus !== 'Concluída' &&
+                    nomeStatus !== 'Cancelada';
 
                 // Demandas críticas em aberto
-                if (emAberto && d.prioridade === "Crítica") {
+                if (emAberto && nomePrioridade === 'Crítica') {
                     criticasEmAberto.push(d);
                 }
 
-                // Demandas próximas do prazo
+                // Demandas próximas do prazo (de hoje até 3 dias)
                 if (
                     emAberto &&
                     d.prazo &&
