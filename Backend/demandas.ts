@@ -581,7 +581,7 @@ export function configurarRotasDemandas(app: Express) {
                     }
                 }
 
-                const ultimaAtualizacao = new Date().toISOString();
+                const ultimaAtualizacao = new Date();
 
                 // ATUALIZAR DEMANDA
                 await conexao.execute(
@@ -1127,9 +1127,9 @@ export function configurarRotasDemandas(app: Express) {
     // Funcao app.post demandas id comentarios feita por Victor Marucci
     
     app.post(
-        '/demandas/:id/comentarios',
-        autenticar,
-        verificarPerfil('Membro da Equipe'),
+    '/demandas/:id/comentarios',
+    autenticar,
+    verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
         async (req: Request, res: Response) => {
 
             const id = Number(req.params.id);

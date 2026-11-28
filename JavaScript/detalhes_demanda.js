@@ -16,10 +16,18 @@ async function carregarDemanda() {
     }
 
     // Consulta a demanda no backend
-    const resposta = await fetch(
-        `http://localhost:3000/demandas/${idDemanda}`
-    );
+    const token = sessionStorage.getItem("token");
 
+    const resposta = await fetch(
+        `http://localhost:3000/demandas/${idDemanda}`,
+        {
+            method: "GET",
+                    headers: {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+        }
+        }
+    );
     // Verifica se a resposta foi bem-sucedida
     if (!resposta.ok) {
         console.error("Erro ao consultar demanda:", resposta.status);
@@ -79,8 +87,17 @@ async function carregarComentarios(id) {
     try {
 
         // Consultar os comentários da demanda
+        const token = sessionStorage.getItem("token");
+
         const resposta = await fetch(
-            `http://localhost:3000/demandas/${id}/comentarios`
+            `http://localhost:3000/demandas/${id}/comentarios`,
+            {
+                method: "GET",
+                headers: {
+                "Authorization": `Bearer ${sessionStorage.getItem("token")}`,
+                "Content-Type": "application/json"
+            },
+            }
         );
 
         // Verificar se a resposta foi bem-sucedida
@@ -222,6 +239,7 @@ formularioComentario.addEventListener("submit", async function(event) {
 
                 // 3. Informar que os dados estão no formato JSON
                 headers: {
+                    "Authorization": `Bearer ${sessionStorage.getItem("token")}`,
                     "Content-Type": "application/json"
                 },
 
@@ -342,8 +360,9 @@ formularioEdicao.addEventListener("submit", async function(event) {
             {
                 method: "PUT",
                 headers: {
-                    "Content-Type": "application/json"
-                },
+                "Authorization": `Bearer ${sessionStorage.getItem("token")}`,
+                "Content-Type": "application/json"
+            },
                 body: JSON.stringify(demandaAtualizada)
             }
         );
