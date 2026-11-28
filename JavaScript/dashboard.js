@@ -80,6 +80,20 @@ async function carregarDashboard() {
         }
 
 
+        // STATUS
+
+        const listaStatus = ['Aberta', 'Em andamento', 'Em revisão', 'Concluída', 'Cancelada'];
+        
+        const tabelaStatus = document.getElementById('tabelaStatus');
+        
+        for (let i = 0; i < listaStatus.length; i++) {
+        
+            tabelaStatus.rows[i + 1].cells[1].textContent =
+                dados.status[listaStatus[i]] || 0;
+        
+        }
+
+        
         // CRÍTICAS EM ABERTO
 
         preencherTabela(
