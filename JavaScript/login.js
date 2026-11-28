@@ -110,9 +110,12 @@ formulario.addEventListener("submit", async function(event) {
 
         sessionStorage.setItem("usuarioNome", dados.usuario.nome);
 
+        // GUARDAR TOKEN DE AUTENTICAÇÃO
+        sessionStorage.setItem("token", dados.token);
+
         // REDIRECIONAR PARA O DASHBOARD
         window.location.href = "dashboard.html";
-        sessionStorage.setItem("token", dados.token);
+
 
     } catch (erro) {    
 

@@ -28,7 +28,15 @@ function formatarData(data) {
 // Busca as demandas cadastradas no backend
 async function carregarDemandas() {
     try {
-        const resposta = await fetch("http://localhost:3000/demandas");
+        const token = sessionStorage.getItem("token");
+
+        const resposta = await fetch("http://localhost:3000/demandas", {
+            method: "GET",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json"
+            }
+        });
 
         if (!resposta.ok) {
             throw new Error("Erro ao consultar demandas: " + resposta.status);
