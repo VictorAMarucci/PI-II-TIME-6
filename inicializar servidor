@@ -17,10 +17,26 @@ login eduardo adm
 eduardoaura@gmail.com
 eduardo2026
 
-login lucas - lider do projeto
+login lucas - lider do projeto 2
 lucasnotaura@gmail.com
 lucas2026
 
-login victor - membro 
+login victor - membro proj 1
 victor@gmail.com
 victor2026
+
+login gustavo - lider proj 1
+gusteive777@gmail.com
+gustavo2026
+
+login leo - membro proj 2
+leostrong@gmail.com
+leo2026
+
+
+verficair bd
+
+SELECT u.nome, p.nome AS projeto
+FROM membros_projeto mp
+JOIN usuarios u ON u.id = mp.usuario_id
+JOIN projetos p ON p.id = mp.projeto_id;

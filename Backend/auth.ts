@@ -65,7 +65,24 @@ export function verificarPerfil(...perfisPermitidos: string[]) {
 
         const usuario = (req as any).usuario as DadosToken;
 
-        if (!usuario || !perfisPermitidos.includes(usuario.perfil)) {
+        if (!usuario || !usuario.perfil) {
+            return res.status(403).json({
+                mensagem: 'Você não possui permissão para realizar esta operação.'
+            });
+        }
+
+        // Normaliza o perfil do usuário (tira acentos e deixa minúsculo)
+        const perfilUsuario = usuario.perfil
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+
+        // Normaliza os perfis permitidos da mesma forma
+        const permitidosNormalizados = perfisPermitidos.map(p => 
+            p.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+        );
+
+        if (!permitidosNormalizados.includes(perfilUsuario)) {
             return res.status(403).json({
                 mensagem: 'Você não possui permissão para realizar esta operação.'
             });

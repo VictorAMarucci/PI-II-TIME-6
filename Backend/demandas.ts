@@ -697,19 +697,15 @@ export function configurarRotasDemandas(app: Express) {
             const status = String(req.query.status || '').trim().toLowerCase();
             const prioridade = String(req.query.prioridade || '').trim().toLowerCase();
             const tipo = String(req.query.tipo || '').trim().toLowerCase();
-            const projeto = String(req.query.projeto || '').trim();
-            const responsavel = String(req.query.responsavel || '').trim();
+            const projetoFiltro = String(req.query.projeto || '').trim();
+            const responsavelFiltro = String(req.query.responsavel || '').trim();
 
-            if (projeto !== '' && isNaN(Number(projeto))) {
-                return res.status(400).json({
-                    mensagem: 'Projeto inválido.'
-                });
+            if (projetoFiltro !== '' && isNaN(Number(projetoFiltro))) {
+                return res.status(400).json({ mensagem: 'Projeto inválido.' });
             }
 
-            if (responsavel !== '' && isNaN(Number(responsavel))) {
-                return res.status(400).json({
-                    mensagem: 'Responsável inválido.'
-                });
+            if (responsavelFiltro !== '' && isNaN(Number(responsavelFiltro))) {
+                return res.status(400).json({ mensagem: 'Responsável inválido.' });
             }
 
             let conexao: any;
@@ -717,7 +713,6 @@ export function configurarRotasDemandas(app: Express) {
             try {
                 conexao = await obterConexao();
 
-                // demandas que o usuário pode ver
                 let sql = `
                     SELECT
                         d.id,
@@ -736,7 +731,201 @@ export function configurarRotasDemandas(app: Express) {
 
                 const binds: Record<string, any> = {};
 
-                // administrador 
+                // Normaliza o perfil para garantir que casa independentemente de maiúsculas/minúsculas/acentos
+                const perfilNormalizado = usuario.perfil
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .toLowerCase();
+
+                // APLICAÇÃO CORRETA DA HIERARQUIA NO BANCO DE DADOS:
+                if (perfilNormalizado === 'lider de projeto') {
+                    sql += `
+                        AND d.projeto_id IN (
+                            SELECT mp.projeto_id 
+                            FROM membros_projeto mp 
+                            WHERE mp.usuario_id = :usuarioId
+                        )
+                    `;
+                    binds.usuarioId = Number(usuario.id);
+
+                } else if (perfilNormalizado === 'membro da equipe') {
+                    sql += `
+                        AND (
+                            d.projeto_id IN (
+                                SELECT mp.projeto_id 
+                                FROM membros_projeto mp 
+                                WHERE mp.usuario_id = :usuarioId
+                            )
+                            OR d.responsavel_id = :usuarioId
+                        )
+                    `;
+                    binds.usuarioId = Number(usuario.id);
+                }
+                // Se for Administrador ('administrador'), não adiciona nenhuma restrição (vê tudo)
+
+                sql += ` ORDER BY d.id ASC`;
+
+                const demandasRes = await conexao.execute(sql, binds, {
+                    outFormat: oracledb.OUT_FORMAT_OBJECT
+                });
+
+                const projetosRes = await conexao.execute(`SELECT id, nome FROM projetos`, [], { outFormat: oracledb.OUT_FORMAT_OBJECT });
+                const usuariosRes = await conexao.execute(`SELECT id, nome FROM usuarios`, [], { outFormat: oracledb.OUT_FORMAT_OBJECT });
+
+                const projetos = projetosRes.rows || [];
+                const usuarios = usuariosRes.rows || [];
+
+                const demandas = (demandasRes.rows || []).map((r: any) => ({
+                    id: r.ID ?? r.id,
+                    titulo: r.TITULO ?? r.titulo ?? '',
+                    descricao: r.DESCRICAO ?? r.descricao ?? '',
+                    tipo: r.TIPO ?? r.tipo ?? '',
+                    prioridade: r.PRIORIDADE ?? r.prioridade ?? '',
+                    status: r.STATUS ?? r.status ?? '',
+                    projetoId: Number(r.PROJETO_ID ?? r.projeto_id),
+                    responsavelId: (r.RESPONSAVEL_ID ?? r.responsavel_id) == null ? null : Number(r.RESPONSAVEL_ID ?? r.responsavel_id),
+                    dataCriacao: r.DATA_CRIACAO ?? r.data_criacao,
+                    prazoFinalizacao: r.PRAZO_FINALIZACAO ?? r.prazo_finalizacao
+                }));
+
+                const resultado: any[] = [];
+
+                for (let i = 0; i < demandas.length; i++) {
+                    const d = demandas[i];
+                    let passa = true;
+
+                    if (status !== '' && d.status.toLowerCase() !== status) passa = false;
+                    if (prioridade !== '' && d.prioridade.toLowerCase() !== prioridade) passa = false;
+                    if (tipo !== '' && d.tipo.toLowerCase() !== tipo) passa = false;
+                    if (projetoFiltro !== '' && d.projetoId !== Number(projetoFiltro)) passa = false;
+                    if (responsavelFiltro !== '' && d.responsavelId !== Number(responsavelFiltro)) passa = false;
+
+                    if (busca !== '') {
+                        const noTitulo = d.titulo.toLowerCase().includes(busca);
+                        const naDescricao = d.descricao.toLowerCase().includes(busca);
+                        if (!noTitulo && !naDescricao) passa = false;
+                    }
+
+                    if (passa) {
+                        const projetoEncontrado = projetos.find((p: any) => Number(p.ID ?? p.id) === d.projetoId);
+                        const usuarioEncontrado = d.responsavelId != null ? usuarios.find((u: any) => Number(u.ID ?? u.id) === d.responsavelId) : null;
+
+                        resultado.push({
+                            id: d.id,
+                            titulo: d.titulo,
+                            tipo: d.tipo,
+                            prioridade: d.prioridade,
+                            status: d.status,
+                            projeto: projetoEncontrado ? (projetoEncontrado.NOME ?? projetoEncontrado.nome) : 'Sem Projeto',
+                            responsavel: usuarioEncontrado ? (usuarioEncontrado.NOME ?? usuarioEncontrado.nome) : 'Não atribuído',
+                            dataCriacao: d.dataCriacao,
+                            prazoFinalizacao: d.prazoFinalizacao
+                        });
+                    }
+                }
+
+                return res.status(200).json(resultado);
+
+            } catch (erro) {
+                console.error('Erro ao listar demandas no Oracle:', erro);
+                return res.status(500).json({
+                    mensagem: 'Erro ao consultar demandas no banco de dados.'
+                });
+            } finally {
+                if (conexao) {
+                    try {
+                        await conexao.close();
+                    } catch (_) {}
+                }
+            }
+        }
+    );
+
+    // Buscar usuários no Oracle para preencher selects
+    // Buscar usuários vinculados a um projeto específico
+    app.get('/projetos/:id/membros', autenticar, async (req: Request, res: Response) => {
+        const projetoId = Number(req.params.id);
+
+        if (!Number.isInteger(projetoId) || projetoId <= 0) {
+            return res.status(400).json({ mensagem: 'ID do projeto inválido.' });
+        }
+
+        let conexao: any;
+        try {
+            conexao = await obterConexao();
+            const resultado = await conexao.execute(
+                `SELECT u.id, u.nome, u.email, u.perfil
+                 FROM usuarios u
+                 JOIN membros_projeto mp ON mp.usuario_id = u.id
+                 WHERE mp.projeto_id = :projetoId
+                 ORDER BY u.nome ASC`,
+                { projetoId },
+                { outFormat: oracledb.OUT_FORMAT_OBJECT }
+            );
+
+            const usuarios = (resultado.rows || []).map((row: any) => ({
+                id: row.ID ?? row.id,
+                nome: row.NOME ?? row.nome,
+                email: row.EMAIL ?? row.email,
+                perfil: row.PERFIL ?? row.perfil
+            }));
+
+            return res.status(200).json(usuarios);
+        } catch (erro) {
+            console.error('Erro ao buscar membros do projeto:', erro);
+            return res.status(500).json({ mensagem: 'Erro ao buscar membros do banco de dados.' });
+        } finally {
+            if (conexao) {
+                try { await conexao.close(); } catch (_) {}
+            }
+        }
+    });
+
+
+    // Funcao app.get demandas id feita por Victor Marucci
+    app.get(
+        '/demandas/:id',
+        autenticar,
+        verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
+        async (req: Request, res: Response) => {
+
+            const id = Number(req.params.id);
+            const usuario = (req as any).usuario;
+
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({
+                    error: 'ID inválido'
+                });
+            }
+
+            let conexao: any;
+
+            try {
+                conexao = await obterConexao();
+
+                let sql = `
+                    SELECT
+                        d.id,
+                        d.titulo,
+                        d.descricao,
+                        d.tipo,
+                        d.prioridade,
+                        d.projeto_id,
+                        p.nome AS projeto_nome,
+                        d.responsavel_id,
+                        u.nome AS responsavel_nome,
+                        d.status,
+                        d.data_criacao,
+                        d.ultima_atualizacao,
+                        d.prazo_finalizacao
+                    FROM demandas d
+                    LEFT JOIN projetos p ON p.id = d.projeto_id
+                    LEFT JOIN usuarios u ON u.id = d.responsavel_id
+                    WHERE d.id = :id
+                `;
+
+                const binds: Record<string, any> = { id };
+
                 if (usuario.perfil === 'Líder de Projeto') {
                     sql += `
                         AND EXISTS (
@@ -763,209 +952,6 @@ export function configurarRotasDemandas(app: Express) {
                     binds.usuarioId = usuario.id;
                 }
 
-                sql += ` ORDER BY d.id ASC`;
-
-                const demandasRes = await conexao.execute(sql, binds, {
-                    outFormat: oracledb.OUT_FORMAT_OBJECT
-                });
-
-                // Projetos
-                const projetosRes = await conexao.execute(
-                    `SELECT id, nome FROM projetos`,
-                    [],
-                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
-                );
-
-                // Usuários 
-                const usuariosRes = await conexao.execute(
-                    `SELECT id, nome FROM usuarios`,
-                    [],
-                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
-                );
-
-                // converte as linhas do Oracle 
-                const demandas = (demandasRes.rows || []).map((r: any) => ({
-                    id: r.ID ?? r.id,
-                    titulo: r.TITULO ?? r.titulo ?? '',
-                    descricao: r.DESCRICAO ?? r.descricao ?? '',
-                    tipo: r.TIPO ?? r.tipo ?? '',
-                    prioridade: r.PRIORIDADE ?? r.prioridade ?? '',
-                    status: r.STATUS ?? r.status ?? '',
-                    projeto: Number(r.PROJETO_ID ?? r.projeto_id),
-                    responsavel: (r.RESPONSAVEL_ID ?? r.responsavel_id) == null
-                        ? null
-                        : Number(r.RESPONSAVEL_ID ?? r.responsavel_id),
-                    dataCriacao: r.DATA_CRIACAO ?? r.data_criacao,
-                    prazoFinalizacao: r.PRAZO_FINALIZACAO ?? r.prazo_finalizacao
-                }));
-
-                const projetos: { id: number; nome: string }[] = (projetosRes.rows || []).map((r: any) => ({
-                    id: Number(r.ID ?? r.id),
-                    nome: r.NOME ?? r.nome
-                }));
-
-                const usuarios: { id: number; nome: string }[] = (usuariosRes.rows || []).map((r: any) => ({
-                    id: Number(r.ID ?? r.id),
-                    nome: r.NOME ?? r.nome
-                }));
-
-            
-                const resultado: any[] = [];
-
-                for (let i = 0; i < demandas.length; i++) {
-
-                    const d = demandas[i];
-                    let passa = true;
-
-                    if (status !== '' && d.status.toLowerCase() !== status) {
-                        passa = false;
-                    }
-
-                    if (prioridade !== '' && d.prioridade.toLowerCase() !== prioridade) {
-                        passa = false;
-                    }
-
-                    if (tipo !== '' && d.tipo.toLowerCase() !== tipo) {
-                        passa = false;
-                    }
-
-                    if (projeto !== '' && d.projeto !== Number(projeto)) {
-                        passa = false;
-                    }
-
-                    if (responsavel !== '' && d.responsavel !== Number(responsavel)) {
-                        passa = false;
-                    }
-
-                    if (busca !== '') {
-                        const noTitulo = d.titulo.toLowerCase().includes(busca);
-                        const naDescricao = d.descricao.toLowerCase().includes(busca);
-
-                        if (!noTitulo && !naDescricao) {
-                            passa = false;
-                        }
-                    }
-
-                    if (passa) {
-
-                        const projetoEncontrado = projetos.find(p => p.id === d.projeto);
-                        const usuarioEncontrado = usuarios.find(u => u.id === d.responsavel);
-
-                        let nomeProjeto: string | null = null;
-                        if (projetoEncontrado) {
-                            nomeProjeto = projetoEncontrado.nome;
-                        }
-
-                        let nomeResponsavel: string | null = null;
-                        if (usuarioEncontrado) {
-                            nomeResponsavel = usuarioEncontrado.nome;
-                        }
-
-                        resultado.push({
-                            id: d.id,
-                            titulo: d.titulo,
-                            tipo: d.tipo,
-                            prioridade: d.prioridade,
-                            status: d.status,
-                            projeto: nomeProjeto,
-                            responsavel: nomeResponsavel,
-                            dataCriacao: d.dataCriacao,
-                            prazoFinalizacao: d.prazoFinalizacao
-                        });
-                    }
-                }
-
-                return res.status(200).json(resultado);
-
-            } catch (erro) {
-                console.error('Erro ao listar demandas no Oracle:', erro);
-
-                return res.status(500).json({
-                    mensagem: 'Erro ao consultar demandas no banco de dados.'
-                });
-
-            } finally {
-                if (conexao) {
-                    try {
-                        await conexao.close();
-                    } catch (_) {}
-                }
-            }
-        }
-    );
-    // Listar demandas conforme as permissões do usuário autenticado
-   
-
-
-    // Funcao app.get demandas id feita por Victor Marucci
-    
-    app.get(
-        '/demandas/:id',
-        autenticar,
-        verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
-        async (req: Request, res: Response) => {
-
-            const id = Number(req.params.id);
-            const usuario = (req as any).usuario;
-
-            if (!Number.isInteger(id) || id <= 0) {
-                return res.status(400).json({
-                    error: 'ID inválido'
-                });
-            }
-
-            let conexao: any;
-
-            try {
-                conexao = await obterConexao();
-
-                let sql = `
-                    SELECT
-                        id,
-                        titulo,
-                        descricao,
-                        tipo,
-                        prioridade,
-                        projeto_id,
-                        responsavel_id,
-                        status,
-                        data_criacao,
-                        ultima_atualizacao,
-                        prazo_finalizacao
-                    FROM demandas
-                    WHERE id = :id
-                `;
-
-                const binds: Record<string, any> = { id };
-
-                if (usuario.perfil === 'Líder de Projeto') {
-                    sql += `
-                        AND EXISTS (
-                            SELECT 1
-                            FROM membros_projeto mp
-                            WHERE mp.projeto_id = demandas.projeto_id
-                            AND mp.usuario_id = :usuarioId
-                        )
-                    `;
-
-                    binds.usuarioId = usuario.id;
-
-                } else if (usuario.perfil === 'Membro da Equipe') {
-                    sql += `
-                        AND (
-                            EXISTS (
-                                SELECT 1
-                                FROM membros_projeto mp
-                                WHERE mp.projeto_id = demandas.projeto_id
-                                AND mp.usuario_id = :usuarioId
-                            )
-                            OR responsavel_id = :usuarioId
-                        )
-                    `;
-
-                    binds.usuarioId = usuario.id;
-                }
-
                 const result = await conexao.execute(
                     sql,
                     binds,
@@ -986,8 +972,10 @@ export function configurarRotasDemandas(app: Express) {
                     descricao: d.DESCRICAO ?? d.descricao,
                     tipo: d.TIPO ?? d.tipo,
                     prioridade: d.PRIORIDADE ?? d.prioridade,
-                    projeto: d.PROJETO_ID ?? d.projeto_id,
-                    responsavel: d.RESPONSAVEL_ID ?? d.responsavel_id,
+                    projetoId: d.PROJETO_ID ?? d.projeto_id,
+                    projeto: d.PROJETO_NOME ?? d.projeto_nome ?? 'Sem Projeto',
+                    responsavelId: d.RESPONSAVEL_ID ?? d.responsavel_id,
+                    responsavel: d.RESPONSAVEL_NOME ?? d.responsavel_nome ?? 'Não atribuído',
                     status: d.STATUS ?? d.status,
                     dataCriacao: d.DATA_CRIACAO ?? d.data_criacao,
                     ultimaAtualizacao: d.ULTIMA_ATUALIZACAO ?? d.ultima_atualizacao,

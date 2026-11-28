@@ -1,344 +1,301 @@
-
 // AUTOR: VITOR MARUCCI
+
+// Função auxiliar para formatar datas ISO para padrão
+function formatarData(dataString, incluirHora = true) {
+    if (!dataString) return "Não definido";
+    
+    const data = new Date(dataString);
+    if (isNaN(data.getTime())) return dataString;
+
+    if (incluirHora) {
+        return data.toLocaleString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    } else {
+        return data.toLocaleDateString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric"
+        });
+    }
+}
+
+// Função para carregar apenas os usuários vinculados ao projeto da demanda
+async function carregarUsuariosDoProjeto(projetoId, usuarioSelecionadoId = null) {
+    const selectResponsavel = document.getElementById("edicaoResponsavel");
+    if (!selectResponsavel) return;
+
+    selectResponsavel.innerHTML = '<option value="">Carregando...</option>';
+
+    if (!projetoId) {
+        selectResponsavel.innerHTML = '<option value="">Selecione um projeto primeiro</option>';
+        return;
+    }
+
+    try {
+        const token = sessionStorage.getItem("token");
+        const resposta = await fetch(`http://localhost:3000/projetos/${projetoId}/membros`, {
+            method: "GET",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json"
+            }
+        });
+
+        if (!resposta.ok) {
+            console.error("Erro ao carregar membros do projeto.");
+            selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
+            return;
+        }
+
+        const usuarios = await resposta.json();
+
+        selectResponsavel.innerHTML = '<option value="">Não atribuído</option>';
+
+        if (usuarios.length === 0) {
+            selectResponsavel.innerHTML = '<option value="">Nenhum membro neste projeto</option>';
+            return;
+        }
+
+        usuarios.forEach(u => {
+            const option = document.createElement("option");
+            option.value = u.id;
+            option.textContent = `${u.nome} (${u.perfil})`;
+
+            if (usuarioSelecionadoId && Number(u.id) === Number(usuarioSelecionadoId)) {
+                option.selected = true;
+            }
+
+            selectResponsavel.appendChild(option);
+        });
+
+    } catch (erro) {
+        console.error("Erro na requisição de membros:", erro);
+        selectResponsavel.innerHTML = '<option value="">Erro de conexão</option>';
+    }
+}
 
 // Recuperar o ID da demanda pela URL
 const parametros = new URLSearchParams(window.location.search);
 const idDemanda = Number(parametros.get("id"));
-// Armazena os dados da demanda carregada
 let demandaAtual = null;
 
-
 async function carregarDemanda() {
-
-    // Verifica se o identificador é válido
     if (!Number.isInteger(idDemanda) || idDemanda <= 0) {
         return;
     }
 
-    // Consulta a demanda no backend
     const token = sessionStorage.getItem("token");
 
     const resposta = await fetch(
         `http://localhost:3000/demandas/${idDemanda}`,
         {
             method: "GET",
-                    headers: {
-            "Authorization": `Bearer ${token}`,
-            "Content-Type": "application/json"
-        }
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json"
+            }
         }
     );
-    // Verifica se a resposta foi bem-sucedida
+
     if (!resposta.ok) {
         console.error("Erro ao consultar demanda:", resposta.status);
         return;
     }
 
-    // Converte a resposta para JSON
     const demandaEncontrada = await resposta.json();
-    // Guardar os dados para utilizar na edição
     demandaAtual = demandaEncontrada;
 
-    // Preenche o título
-    document.getElementById("tituloDemanda").textContent =
-        demandaEncontrada.titulo;
+    document.getElementById("tituloDemanda").textContent = demandaEncontrada.titulo;
+    document.getElementById("descricaoDemanda").textContent = demandaEncontrada.descricao;
+    document.getElementById("tipo").textContent = demandaEncontrada.tipo;
+    document.getElementById("prioridade").textContent = demandaEncontrada.prioridade;
+    document.getElementById("status").textContent = demandaEncontrada.status;
+    document.getElementById("projeto").textContent = demandaEncontrada.projeto;
+    document.getElementById("responsavel").textContent = demandaEncontrada.responsavel;
 
-    // Preenche a descrição
-    document.getElementById("descricaoDemanda").textContent =
-        demandaEncontrada.descricao;
+    document.getElementById("criadaEm").textContent = formatarData(demandaEncontrada.dataCriacao, true);
+    document.getElementById("atualizadaEm").textContent = formatarData(demandaEncontrada.ultimaAtualizacao, true);
+    document.getElementById("prazo").textContent = formatarData(demandaEncontrada.prazoFinalizacao, false);
 
-    // Preenche os dados da tabela
-    document.getElementById("tipo").textContent =
-        demandaEncontrada.tipo;
-
-    document.getElementById("prioridade").textContent =
-        demandaEncontrada.prioridade;
-
-    document.getElementById("status").textContent =
-        demandaEncontrada.status;
-
-    document.getElementById("projeto").textContent =
-        demandaEncontrada.projeto;
-
-    document.getElementById("responsavel").textContent =
-        demandaEncontrada.responsavel;
-
-    document.getElementById("criadaEm").textContent =
-        demandaEncontrada.dataCriacao;
-
-    document.getElementById("atualizadaEm").textContent =
-        demandaEncontrada.ultimaAtualizacao;
-
-    document.getElementById("prazo").textContent =
-        demandaEncontrada.prazoFinalizacao ?? "Não definido";
-
-    // Carrega os comentários da demanda
     await carregarComentarios(idDemanda);
 }
 
-
 // Função responsável por buscar e exibir os comentários
 async function carregarComentarios(id) {
-
-    // Recuperar os elementos HTML
     const lista = document.getElementById("listaComentarios");
     const mensagemVazia = document.getElementById("mensagemSemComentarios");
 
     try {
-
-        // Consultar os comentários da demanda
         const token = sessionStorage.getItem("token");
-
         const resposta = await fetch(
             `http://localhost:3000/demandas/${id}/comentarios`,
             {
                 method: "GET",
                 headers: {
-                "Authorization": `Bearer ${sessionStorage.getItem("token")}`,
-                "Content-Type": "application/json"
-            },
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                }
             }
         );
 
-        // Verificar se a resposta foi bem-sucedida
         if (!resposta.ok) {
             throw new Error(`Erro HTTP: ${resposta.status}`);
         }
 
-        // Converter a resposta para JSON
         const comentarios = await resposta.json();
 
-        // Remover comentários anteriores, caso existam
         lista.querySelectorAll(".comentario").forEach(function(elemento) {
             elemento.remove();
         });
 
-        // Restaurar a mensagem original de lista vazia
-        mensagemVazia.textContent =
-            "Ainda não há comentários nesta demanda.";
+        mensagemVazia.textContent = "Ainda não há comentários nesta demanda.";
 
-        // Verificar se existem comentários
         if (comentarios.length === 0) {
             mensagemVazia.style.display = "block";
             return;
         }
 
-        // Ocultar mensagem de lista vazia
         mensagemVazia.style.display = "none";
 
-        // Percorrer os comentários recebidos
         comentarios.forEach(function(comentario) {
-
-            // Criar os elementos HTML
             const div = document.createElement("div");
             const usuario = document.createElement("strong");
             const paragrafo = document.createElement("p");
             const data = document.createElement("small");
 
-            // Definir a classe da div
             div.classList.add("comentario");
 
-            // Preencher os elementos com os dados
             usuario.textContent = comentario.nomeUsuario || "Usuário desconhecido";
             paragrafo.textContent = comentario.texto;
-            data.textContent =
-                new Date(comentario.dataCriacao).toLocaleString("pt-BR");
+            data.textContent = new Date(comentario.dataCriacao).toLocaleString("pt-BR");
 
-            // Montar a estrutura do comentário
             div.appendChild(usuario);
             div.appendChild(paragrafo);
             div.appendChild(data);
 
-            // Adicionar o comentário à lista
             lista.appendChild(div);
         });
 
     } catch (erro) {
-
-        // Remover comentários anteriores em caso de falha
         lista.querySelectorAll(".comentario").forEach(function(elemento) {
             elemento.remove();
         });
 
-        // Exibir mensagem de erro
-        mensagemVazia.textContent =
-            "Não foi possível carregar os comentários.";
-
+        mensagemVazia.textContent = "Não foi possível carregar os comentários.";
         mensagemVazia.style.display = "block";
-
         console.error("Erro ao buscar comentários:", erro);
     }
 }
 
-
-// Recuperar o formulário de comentários
+// Comentários formulário
 const formularioComentario = document.getElementById("formComentario");
-
-
-// Recuperar os campos e mensagens do formulário
 const campoTexto = document.getElementById("textoComentario");
 const mensagemComentario = document.getElementById("mensagemComentario");
 
-
-// Limpar mensagens antigas quando o usuário começar a digitar
 campoTexto.addEventListener("input", function() {
     mensagemComentario.textContent = "";
 });
 
-
-// Executar o envio do formulário
 formularioComentario.addEventListener("submit", async function(event) {
-
-    // Impedir o comportamento padrão do formulário
     event.preventDefault();
 
-    // Validar o ID da demanda
     if (!Number.isInteger(idDemanda) || idDemanda <= 0) {
-        mensagemComentario.textContent =
-            "Identificador da demanda inválido.";
-
+        mensagemComentario.textContent = "Identificador da demanda inválido.";
         return;
     }
 
-    // Recuperar o texto digitado
     const texto = campoTexto.value.trim();
-
-    // Validar texto
     if (texto === "") {
-        mensagemComentario.textContent =
-            "Digite um comentário antes de enviar.";
-
+        mensagemComentario.textContent = "Digite um comentário antes de enviar.";
         return;
     }
 
-    // Recuperar ID do usuário quando o Lucas tiver a boa vontade de armazenar no sessionStorage o id >:(
     const usuarioId = Number(sessionStorage.getItem("usuarioId"));
-
-    // Validar ID do usuário
     if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
-        mensagemComentario.textContent =
-            "Faça login novamente para comentar.";
-
+        mensagemComentario.textContent = "Faça login novamente para comentar.";
         return;
     }
 
-    // Montar o objeto do comentário
-    const comentario = {
-        usuarioId: usuarioId,
-        texto: texto
-    };
+    const comentario = { usuarioId, texto };
 
     try {
-
-        // 1. Enviar uma requisição POST para cadastrar o comentário
         const resposta = await fetch(
             `http://localhost:3000/demandas/${idDemanda}/comentarios`,
             {
-                // 2. Definir o método HTTP como POST
                 method: "POST",
-
-                // 3. Informar que os dados estão no formato JSON
                 headers: {
                     "Authorization": `Bearer ${sessionStorage.getItem("token")}`,
                     "Content-Type": "application/json"
                 },
-
-                // 4. Converter o objeto comentario em JSON
                 body: JSON.stringify(comentario)
             }
         );
 
-        // 5. Converter o corpo da resposta para JSON
-        // Caso a resposta não contenha JSON válido, utilizar um objeto vazio
         let dados = {};
+        try { dados = await resposta.json(); } catch (_) {}
 
-        try {
-            dados = await resposta.json();
-        } catch (erro) {
-            console.error("Não foi possível interpretar a resposta:", erro);
-        }
-
-        // 6. Verificar se a resposta HTTP indica sucesso
         if (!resposta.ok) {
-            mensagemComentario.textContent =
-                dados.error || "Erro ao cadastrar comentário.";
-
+            mensagemComentario.textContent = dados.error || "Erro ao cadastrar comentário.";
             return;
         }
 
-        // 7. Exibir a mensagem de sucesso
-        mensagemComentario.textContent =
-            dados.mensagem || "Comentário cadastrado com sucesso!";
-
-        // 8. Limpar o campo após o cadastro
+        mensagemComentario.textContent = dados.mensagem || "Comentário cadastrado com sucesso!";
         campoTexto.value = "";
-
-        // 9. Recarregar a lista para exibir o novo comentário
         await carregarComentarios(idDemanda);
 
     } catch (erro) {
-
-        // Tratar falhas de comunicação com o servidor
-        mensagemComentario.textContent =
-            "Não foi possível conectar ao servidor.";
-
+        mensagemComentario.textContent = "Não foi possível conectar ao servidor.";
         console.error("Erro ao cadastrar comentário:", erro);
     }
 });
 
-// Recuperar os elementos do formulário de edição
+// Elementos e lógica de Edição
 const botaoEditar = document.getElementById("botaoEditar");
 const secaoEdicao = document.getElementById("secaoEdicao");
+const formularioEdicao = document.getElementById("formEdicao");
+const mensagemEdicao = document.getElementById("mensagemEdicao");
+const botaoCancelarEdicao = document.getElementById("botaoCancelarEdicao");
 
+// Abrir o formulário e preencher os campos corretamente
+botaoEditar.addEventListener("click", async function() {
+    if (!demandaAtual) return;
 
-// Abrir o formulário e preencher os campos
-botaoEditar.addEventListener("click", function() {
+    document.getElementById("edicaoTitulo").value = demandaAtual.titulo;
+    document.getElementById("edicaoDescricao").value = demandaAtual.descricao;
+    document.getElementById("edicaoTipo").value = demandaAtual.tipo;
+    
+    // CORRIGIDO: Usando edicaoPrioridade em vez de prioridade
+    document.getElementById("edicaoPrioridade").value = demandaAtual.prioridade;
+    
+    document.getElementById("edicaoStatus").value = demandaAtual.status;
 
-    // Verificar se os dados da demanda foram carregados
-    if (!demandaAtual) {
-        return;
-    }
+    const projetoIdDemanda = demandaAtual.projetoId || demandaAtual.projeto;
+    document.getElementById("edicaoProjeto").value = projetoIdDemanda;
 
-    // Preencher os campos com os dados atuais
-    document.getElementById("edicaoTitulo").value =
-        demandaAtual.titulo;
+    await carregarUsuariosDoProjeto(projetoIdDemanda, demandaAtual.responsavelId || demandaAtual.responsavel);
 
-    document.getElementById("edicaoDescricao").value =
-        demandaAtual.descricao;
+    document.getElementById("edicaoPrazo").value = demandaAtual.prazoFinalizacao 
+        ? demandaAtual.prazoFinalizacao.split('T')[0] 
+        : "";
 
-    document.getElementById("edicaoTipo").value =
-        demandaAtual.tipo;
-
-    document.getElementById("edicaoPrioridade").value =
-        demandaAtual.prioridade;
-
-    document.getElementById("edicaoStatus").value =
-        demandaAtual.status;
-
-    document.getElementById("edicaoProjeto").value =
-        demandaAtual.projeto;
-
-    document.getElementById("edicaoResponsavel").value =
-        demandaAtual.responsavel ?? "";
-
-    document.getElementById("edicaoPrazo").value =
-        demandaAtual.prazoFinalizacao ?? "";
-
-    // Exibir o formulário
     secaoEdicao.hidden = false;
 });
 
-// Recuperar o formulário de edição
-const formularioEdicao = document.getElementById("formEdicao");
-const mensagemEdicao = document.getElementById("mensagemEdicao");
+// Atualiza a lista de responsáveis se o usuário trocar o projeto no select
+document.getElementById("edicaoProjeto").addEventListener("change", async function() {
+    const novoProjetoId = this.value;
+    await carregarUsuariosDoProjeto(novoProjetoId);
+});
 
 // Enviar as alterações da demanda
 formularioEdicao.addEventListener("submit", async function(event) {
-
-    // Impedir o recarregamento da página
     event.preventDefault();
 
-    // Montar o objeto com os novos dados
     const demandaAtualizada = {
         titulo: document.getElementById("edicaoTitulo").value.trim(),
         descricao: document.getElementById("edicaoDescricao").value.trim(),
@@ -353,62 +310,41 @@ formularioEdicao.addEventListener("submit", async function(event) {
     };
 
     try {
-
-        // Enviar os dados para o backend utilizando PUT
         const resposta = await fetch(
             `http://localhost:3000/demandas/${idDemanda}`,
             {
                 method: "PUT",
                 headers: {
-                "Authorization": `Bearer ${sessionStorage.getItem("token")}`,
-                "Content-Type": "application/json"
-            },
+                    "Authorization": `Bearer ${sessionStorage.getItem("token")}`,
+                    "Content-Type": "application/json"
+                },
                 body: JSON.stringify(demandaAtualizada)
             }
         );
 
-        // Interpretar a resposta
-        const dados = await resposta.json();
+        let dados = {};
+        try { dados = await resposta.json(); } catch (_) {}
 
-        // Verificar se houve algum erro
         if (!resposta.ok) {
-            mensagemEdicao.textContent =
-                dados.error || "Erro ao atualizar demanda.";
+            mensagemEdicao.textContent = dados.error || dados.mensagem || "Erro ao atualizar demanda.";
             return;
         }
 
-        // Exibir mensagem de sucesso
-        mensagemEdicao.textContent =
-            dados.mensagem || "Demanda atualizada com sucesso!";
-
-        // Fechar o formulário
-        document.getElementById("secaoEdicao").hidden = true;
-
-        // Atualizar os dados exibidos na página
+        mensagemEdicao.textContent = dados.mensagem || "Demanda atualizada com sucesso!";
+        secaoEdicao.hidden = true;
         await carregarDemanda();
 
     } catch (erro) {
-
-        mensagemEdicao.textContent =
-            "Não foi possível conectar ao servidor.";
-
+        mensagemEdicao.textContent = "Não foi possível conectar ao servidor.";
         console.error("Erro ao atualizar demanda:", erro);
     }
 });
 
-// Recuperar o botão Cancelar
-const botaoCancelarEdicao =
-    document.getElementById("botaoCancelarEdicao");
-
 // Cancelar a edição
 botaoCancelarEdicao.addEventListener("click", function() {
-
-    // Fechar o formulário
-    document.getElementById("secaoEdicao").hidden = true;
-
-    // Limpar a mensagem
+    secaoEdicao.hidden = true;
     mensagemEdicao.textContent = "";
 });
 
-// Executar o carregamento inicial da demanda
+// Executar o carregamento inicial da demanda   
 carregarDemanda();
