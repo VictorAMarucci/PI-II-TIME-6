@@ -3,6 +3,7 @@ import { Express, Request, Response } from 'express';
 import oracledb from 'oracledb';
 import { obterConexao } from './db';
 import { autenticar, verificarPerfil } from './auth';
+import { buscarFeriadosNacionais } from './feriados';
 
 const TIPOS_VALIDOS = ['Tarefa', 'Defeito', 'Melhoria', 'Documentacao'];
 const PRIORIDADES_VALIDAS = ['Critica', 'Alta', 'Media', 'Baixa'];
@@ -101,6 +102,7 @@ export function configurarRotasDemandas(app: Express) {
                 });
             }
             const data = new Date(prazoFinalizacao + 'T00:00:00Z');
+
             if (
                 isNaN(data.getTime()) ||
                 data.toISOString().substring(0, 10) !== prazoFinalizacao
@@ -109,6 +111,31 @@ export function configurarRotasDemandas(app: Express) {
                     mensagem: 'Data de finalização inválida.'
                 });
             }
+
+            // Consulta os feriados nacionais do ano do prazo informado
+            try {
+                const feriados = await buscarFeriadosNacionais(data.getUTCFullYear());
+
+                // Verifica se a data escolhida está na lista de feriados
+                const ehFeriado = feriados.some(
+                    feriado => feriado.date === prazoFinalizacao
+                );
+
+                // Impede o cadastro da demanda em um feriado nacional
+                if (ehFeriado) {
+                    return res.status(400).json({
+                        mensagem: 'O prazo de finalização não pode ser um feriado nacional.'
+                    });
+                }
+
+            } catch (erro) {
+                console.error('Erro ao consultar feriados nacionais:', erro);
+
+                return res.status(503).json({
+                    mensagem: 'Não foi possível validar o prazo. Tente novamente mais tarde.'
+                });
+            }
+
             prazo = new Date(`${prazoFinalizacao}T00:00:00`);
         }
 
@@ -255,8 +282,13 @@ export function configurarRotasDemandas(app: Express) {
                 'Cancelada'
             ];
 
+            // Normaliza os status para evitar problemas com letras maiúsculas e acentos
             const normalizarStatus = (valor: string) =>
-                valor.trim().toLocaleLowerCase('pt-BR');
+                valor
+                    .trim()
+                    .toLocaleLowerCase('pt-BR')
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '');
 
             const transicaoPermitida = (
                 anterior: string,
@@ -271,19 +303,19 @@ export function configurarRotasDemandas(app: Express) {
                 if (perfil === 'Membro da Equipe') {
                     return (
                         (atual === 'aberta' && destino === 'em andamento') ||
-                        (atual === 'em andamento' && destino === 'em revisão')
+                        (atual === 'em andamento' && destino === 'em revisao')
                     );
                 }
 
-                if (destino === 'cancelada' && atual !== 'concluída') {
+                if (destino === 'cancelada' && atual !== 'concluida') {
                     return true;
                 }
 
                 return (
                     (atual === 'aberta' && destino === 'em andamento') ||
-                    (atual === 'em andamento' && destino === 'em revisão') ||
-                    (atual === 'em revisão' &&
-                        (destino === 'concluída' || destino === 'em andamento'))
+                    (atual === 'em andamento' && destino === 'em revisao') ||
+                    (atual === 'em revisao' &&
+                        (destino === 'concluida' || destino === 'em andamento'))
                 );
             };
 
@@ -457,6 +489,30 @@ export function configurarRotasDemandas(app: Express) {
                     ) {
                         return res.status(400).json({
                             mensagem: 'Data de finalização inválida.'
+                        });
+                    }
+
+                    // Consulta os feriados nacionais do ano do prazo informado
+                    try {
+                        const feriados = await buscarFeriadosNacionais(data.getUTCFullYear());
+
+                        // Verifica se a data escolhida está na lista de feriados
+                        const ehFeriado = feriados.some(
+                            feriado => feriado.date === prazoFinalizacao
+                        );
+
+                        // Impede o cadastro da demanda em um feriado nacional
+                        if (ehFeriado) {
+                            return res.status(400).json({
+                                mensagem: 'O prazo de finalização não pode ser um feriado nacional.'
+                            });
+                        }
+
+                    } catch (erro) {
+                        console.error('Erro ao consultar feriados nacionais:', erro);
+
+                        return res.status(503).json({
+                            mensagem: 'Não foi possível validar o prazo. Tente novamente mais tarde.'
                         });
                     }
 
@@ -743,12 +799,12 @@ export function configurarRotasDemandas(app: Express) {
                     prazoFinalizacao: r.PRAZO_FINALIZACAO ?? r.prazo_finalizacao
                 }));
 
-                const projetos = (projetosRes.rows || []).map((r: any) => ({
+                const projetos: { id: number; nome: string }[] = (projetosRes.rows || []).map((r: any) => ({
                     id: Number(r.ID ?? r.id),
                     nome: r.NOME ?? r.nome
                 }));
 
-                const usuarios = (usuariosRes.rows || []).map((r: any) => ({
+                const usuarios: { id: number; nome: string }[] = (usuariosRes.rows || []).map((r: any) => ({
                     id: Number(r.ID ?? r.id),
                     nome: r.NOME ?? r.nome
                 }));

@@ -7,6 +7,7 @@ import { configurarRotasLogin } from './login';
 import { configurarRotasDashboard } from './dashboard';
 import { configurarRotasDemandas } from './demandas';
 import { conectarOracle } from './db'; // Victor
+import { configurarRotasFeriados } from './feriados'; 
 
 const app = express();
 
@@ -24,6 +25,7 @@ async function iniciarServidor() {
     configurarRotasLogin(app);
     configurarRotasDashboard(app);
     configurarRotasDemandas(app);
+    configurarRotasFeriados(app);
 
     app.listen(3000, () => {
         console.log('Servidor rodando em http://localhost:3000');
