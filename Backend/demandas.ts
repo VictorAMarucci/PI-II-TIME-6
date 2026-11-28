@@ -381,7 +381,7 @@ export function configurarRotasDemandas(app: Express) {
                         });
                     }
 
-                    const ultimaAtualizacao = new Date().toISOString();
+                    const ultimaAtualizacao = new Date();
 
                     await conexao.execute(
                         `UPDATE demandas
@@ -1178,7 +1178,7 @@ export function configurarRotasDemandas(app: Express) {
                     });
                 }
 
-                const dataCriacao = new Date().toISOString();
+                const dataCriacao = new Date();
                 const textoLimpo = texto.trim();
 
                 const insertRes = await conexao.execute(
