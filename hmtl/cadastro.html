@@ -1,4 +1,5 @@
-<!--AUTOR: LEONARDO FIORINI -->
+
+<!-- AUTOR: LEONARDO FIORINI -->
 
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -13,20 +14,27 @@
         <div class="destaque">
             <h1>Cadastro de Demanda</h1>
 
+            <!-- Formulário utilizado para cadastrar uma nova demanda no sistema -->
             <form id="formCadastro" novalidate>
+
+                <!-- Campo para informar o título da demanda -->
                 <label for="titulo">Título:</label>
                 <input type="text" id="titulo" name="titulo">
                 <br>
+                <!-- Mensagem exibida caso o título não seja preenchido -->
                 <span class="erro-obrigatorio" id="erro-titulo">este campo é obrigatorio</span>
                 <br><br>
 
+                <!-- Campo para descrever os detalhes da demanda -->
                 <label for="descricao">Descrição:</label>
                 <br>
                 <textarea id="descricao" name="descricao" rows="5" cols="40"></textarea>
                 <br>
+                <!-- Mensagem de erro caso a descrição não seja informada -->
                 <span class="erro-obrigatorio" id="erro-descricao">este campo é obrigatorio</span>
                 <br><br>
 
+                <!-- Seleção do tipo da demanda que será cadastrada -->
                 <label for="tipo">Tipo da demanda:</label>
                 <select id="tipo" name="tipo">
                     <option value="">Selecione um tipo</option>
@@ -36,9 +44,11 @@
                     <option value="Documentacao">Documentação</option>
                 </select>
                 <br>
+                <!-- Mensagem de erro caso nenhum tipo seja selecionado -->
                 <span class="erro-obrigatorio" id="erro-tipo">este campo é obrigatorio</span>
                 <br><br>
 
+                <!-- Seleção do nível de prioridade da demanda -->
                 <label for="prioridade">Prioridade:</label>
                 <select id="prioridade" name="prioridade">
                     <option value="">Selecione uma prioridade</option>
@@ -48,9 +58,11 @@
                     <option value="Critica">Crítica</option>
                 </select>
                 <br>
+                <!-- Mensagem de erro caso nenhuma prioridade seja selecionada -->
                 <span class="erro-obrigatorio" id="erro-prioridade">este campo é obrigatorio</span>
                 <br><br>
 
+                <!-- Seleção do status inicial da demanda -->
                 <label for="status">Status:</label>
                 <select id="status" name="status">
                     <option value="">Selecione um status</option>
@@ -61,9 +73,11 @@
                     <option value="cancelada">Cancelada</option>
                 </select>
                 <br>
+                <!-- Mensagem de erro caso nenhum status seja selecionado -->
                 <span class="erro-obrigatorio" id="erro-status">este campo é obrigatorio</span>
                 <br><br>
 
+                <!-- Seleção do projeto ao qual a demanda pertence -->
                 <label for="projeto">Projeto:</label>
                 <select id="projeto" name="projeto">
                     <option value="">Selecione um projeto</option>
@@ -71,33 +85,47 @@
                     <option value="2">Projeto 2</option>
                 </select>
                 <br>
+                <!-- Mensagem de erro caso nenhum projeto seja selecionado -->
                 <span class="erro-obrigatorio" id="erro-projeto">este campo é obrigatorio</span>
                 <br><br>
 
-                <<label for="responsavel">Responsável:</label>
-                    <select id="responsavel" name="responsavel">
-                        <option value="">Nenhum responsável</option>
-                    </select>
-                    <br><br>
-                <br>
+                <!-- Seleção do usuário responsável pela demanda -->
+                <label for="responsavel">Responsável:</label>
+                <select id="responsavel" name="responsavel">
+                    <option value="">Nenhum responsável</option>
+                </select>
+                <br><br>
+                <!-- Mensagem de erro caso nenhum responsável seja selecionado -->
                 <span class="erro-obrigatorio" id="erro-responsavel">este campo é obrigatorio</span>
                 <br><br>
 
+                <!-- Campo para definir o prazo de finalização da demanda -->
                 <label for="prazo">Prazo de finalização:</label>
                 <input type="date" id="prazo" name="prazo">
                 <br>
+                <!-- Mensagem de erro caso o prazo não seja informado -->
                 <span class="erro-obrigatorio" id="erro-prazo">este campo é obrigatorio</span>
                 <br><br>
 
+                <!-- Botão para enviar os dados e realizar o cadastro da demanda -->
                 <button class="botao" type="submit">Cadastrar Demanda</button>
+
+                <!-- Botão para limpar os campos preenchidos no formulário -->
                 <button class="botao" type="reset">Limpar</button>
             </form>
+
             <br>
+
+            <!-- Link para acessar o dashboard do sistema -->
             <a href="dashboard.html">Ir para o dashboard</a>
+
             <br>
+
+            <!-- Link para acessar a listagem de demandas cadastradas -->
             <a href="listagem_de_demandas.html">Ir para a listagem</a>
         </div>
 
+        <!-- Arquivo JavaScript responsável pela validação dos campos e pelo cadastro da demanda -->
         <script src="../JavaScript/cadastro.js"></script>
 
     </section>

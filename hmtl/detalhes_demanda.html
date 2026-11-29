@@ -1,4 +1,5 @@
-<!--AUTOR: VITOR MARUCCI -->
+
+<!-- AUTOR: VITOR MARUCCI -->
 
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -13,9 +14,11 @@
         <div class="destaque">
             <h1>Detalhes da Demanda</h1>
 
+            <!-- Aqui serão exibidos o título e a descrição da demanda selecionada -->
             <h3 id="tituloDemanda"></h3>
             <p id="descricaoDemanda"></p>
-        
+
+            <!-- Tabela com as principais informações da demanda -->
             <table border="1">
                 <tr>
                     <th>Tipo</th>
@@ -29,6 +32,7 @@
                     <th>Ações</th>
                 </tr>
 
+                <!-- Os dados da demanda serão preenchidos pelo JavaScript através dos IDs abaixo -->
                 <tr>
                     <td id="tipo"></td>
                     <td id="prioridade"></td>
@@ -39,112 +43,129 @@
                     <td id="atualizadaEm"></td>
                     <td id="prazo"></td>
                     <td>
-                    <button type="button" class="botao" id="botaoEditar">
-                         Editar demanda
-                    </button>
+                        <!-- Botão responsável por abrir o formulário de edição -->
+                        <button type="button" class="botao" id="botaoEditar">
+                            Editar demanda
+                        </button>
+
+                        <br><br>
+
+                        <!-- Link para voltar à listagem de demandas -->
+                        <a href="listagem_de_demandas.html">Voltar para a listagem</a>
+                    </td>
+                </tr>
+            </table>
+
+            <!-- FORMULÁRIO DE EDIÇÃO DA DEMANDA -->
+            <!-- Essa seção começa oculta e aparece quando o usuário clica em editar -->
+            <section id="secaoEdicao" hidden>
+
+                <h2>Editar demanda</h2>
+
+                <form id="formEdicao">
+
+                    <!-- Campos preenchidos com os dados atuais da demanda para permitir a edição -->
+                    <label for="edicaoTitulo">Título:</label>
+                    <input type="text" id="edicaoTitulo" required>
 
                     <br><br>
 
-                    <a href="listagem_de_demandas.html">Voltar para a listagem</a>
-                </td>
-            </table>
-                    <!-- FORMULÁRIO DE EDIÇÃO DA DEMANDA -->
-                    <section id="secaoEdicao" hidden>
+                    <label for="edicaoDescricao">Descrição:</label>
+                    <textarea id="edicaoDescricao" required></textarea>
 
-                        <h2>Editar demanda</h2>
+                    <br><br>
 
-                        <form id="formEdicao">
+                    <!-- Seleção do tipo da demanda -->
+                    <label for="edicaoTipo">Tipo:</label>
+                    <select id="edicaoTipo" required>
+                        <option value="Tarefa">Tarefa</option>
+                        <option value="Defeito">Defeito</option>
+                        <option value="Melhoria">Melhoria</option>
+                        <option value="Documentação">Documentação</option>
+                    </select>
 
-                            <label for="edicaoTitulo">Título:</label>
-                            <input type="text" id="edicaoTitulo" required>
+                    <br><br>
 
-                            <br><br>
+                    <!-- Seleção da prioridade -->
+                    <label for="edicaoPrioridade">Prioridade:</label>
+                    <select id="edicaoPrioridade" required>
+                        <option value="Baixa">Baixa</option>
+                        <option value="Media">Média</option>
+                        <option value="Alta">Alta</option>
+                        <option value="Critica">Crítica</option>
+                    </select>
 
-                            <label for="edicaoDescricao">Descrição:</label>
-                            <textarea id="edicaoDescricao" required></textarea>
+                    <br><br>
 
-                            <br><br>
+                    <!-- Permite alterar o status atual da demanda -->
+                    <label for="edicaoStatus">Status:</label>
+                    <select id="edicaoStatus" required>
+                        <option value="Aberta">Aberta</option>
+                        <option value="Em andamento">Em andamento</option>
+                        <option value="Em revisao">Em revisao</option>
+                        <option value="Concluida">Concluida</option>
+                        <option value="Cancelada">Cancelada</option>
+                    </select>
 
-                            <label for="edicaoTipo">Tipo:</label>
-                            <select id="edicaoTipo" required>
-                                <option value="Tarefa">Tarefa</option>
-                                <option value="Defeito">Defeito</option>
-                                <option value="Melhoria">Melhoria</option>
-                                <option value="Documentação">Documentação</option>
-                            </select>
+                    <br><br>
 
-                            <br><br>
+                    <!-- Seleção do projeto ao qual a demanda está associada -->
+                    <label for="edicaoProjeto">Projeto:</label>
+                    <select id="edicaoProjeto" required>
+                        <option value="1">Projeto 1</option>
+                        <option value="2">Projeto 2</option>
+                    </select>
 
-                            <label for="edicaoPrioridade">Prioridade:</label>
-                            <select id="edicaoPrioridade" required>
-                                <option value="Baixa">Baixa</option>
-                                <option value="Media">Média</option>
-                                <option value="Alta">Alta</option>
-                                <option value="Critica">Crítica</option>
-                            </select>
+                    <br><br>
 
-                            <br><br>
+                    <!-- Seleção do responsável pela demanda -->
+                    <label for="edicaoResponsavel">Responsável:</label>
+                    <select id="edicaoResponsavel">
+                        <option value="">Não atribuído</option>
+                        <!-- As opções dos usuários serão inseridas aqui via JavaScript -->
+                    </select>
 
-                            <label for="edicaoStatus">Status:</label>
-                            <select id="edicaoStatus" required>
-                                <option value="Aberta">Aberta</option>
-                                <option value="Em andamento">Em andamento</option>
-                                <option value="Em revisao">Em revisao</option>
-                                <option value="Concluida">Concluida</option>
-                                <option value="Cancelada">Cancelada</option>
-                            </select>
+                    <br><br>
 
-                            <br><br>
+                    <!-- Campo para alterar o prazo de entrega -->
+                    <label for="edicaoPrazo">Prazo:</label>
+                    <input type="date" id="edicaoPrazo">
 
-                            <label for="edicaoProjeto">Projeto:</label>
-                            <select id="edicaoProjeto" required>
-                                <option value="1">Projeto 1</option>
-                                <option value="2">Projeto 2</option>
-                            </select>
+                    <br><br>
 
-                            <br><br>
+                    <!-- Botão para enviar as alterações realizadas -->
+                    <button type="submit" class="botao">
+                        Salvar alterações
+                    </button>
 
-                            <label for="edicaoResponsavel">Responsável:</label>
-                            <select id="edicaoResponsavel">
-                                <option value="">Não atribuído</option>
-                                <!-- As opções dos usuários serão inseridas aqui via JavaScript -->
-                            </select>
+                    <!-- Cancela a edição e fecha o formulário -->
+                    <button type="button" class="botao" id="botaoCancelarEdicao">
+                        Cancelar
+                    </button>
 
-                            <br><br>
+                </form>
 
-                            <label for="edicaoPrazo">Prazo:</label>
-                            <input type="date" id="edicaoPrazo">
+                <!-- Mensagem para informar se a edição foi realizada ou se ocorreu algum erro -->
+                <p id="mensagemEdicao"></p>
 
-                            <br><br>
+            </section>
 
-                            <button type="submit" class="botao">
-                                Salvar alterações
-                            </button>
-
-                            <button type="button" class="botao" id="botaoCancelarEdicao">
-                                Cancelar
-                            </button>
-
-                        </form>
-
-                        <p id="mensagemEdicao"></p>
-
-                    </section>
-                        <!-- SEÇÃO DE COMENTÁRIOS -->
+            <!-- SEÇÃO DE COMENTÁRIOS -->
             <section id="secaoComentarios">
 
                 <h2>Comentários</h2>
 
-                <!-- Local onde os comentários serão exibidos -->
+                <!-- Local onde os comentários cadastrados serão exibidos -->
                 <div id="listaComentarios">
 
+                    <!-- Mensagem exibida enquanto a demanda não possuir comentários -->
                     <p id="mensagemSemComentarios">
                         Ainda não há comentários nesta demanda.
                     </p>
 
                 </div>
 
-                <!-- Formulário para cadastrar um comentário -->
+                <!-- Formulário utilizado para cadastrar um novo comentário na demanda -->
                 <form id="formComentario">
 
                     <h3>Adicionar comentário</h3>
@@ -157,21 +178,24 @@
 
                     <br><br>
 
+                    <!-- Envia o comentário para ser cadastrado -->
                     <button type="submit" class="botao">
                         Enviar comentário
                     </button>
 
                 </form>
 
-                <!-- Mensagens de retorno do cadastro -->
+                <!-- Mensagem de retorno após tentar cadastrar um comentário -->
                 <p id="mensagemComentario"></p>
 
             </section>
 
         </div>
 
+        <!-- Mensagem utilizada para exibir possíveis erros ao carregar os dados da demanda -->
         <p id="mensagemErro"></p>
-        
+
+        <!-- Arquivo JavaScript responsável por carregar os dados, editar a demanda e gerenciar os comentários -->
         <script src="../JavaScript/detalhes_demanda.js"></script>
 
     </section>

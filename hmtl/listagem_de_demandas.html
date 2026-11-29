@@ -1,4 +1,5 @@
-<!--AUTOR: Eduardo Monteiro de Castro da Fonseca-->
+
+<!-- AUTOR: Eduardo Monteiro de Castro da Fonseca -->
 
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -11,9 +12,11 @@
     <section class="alinharcentro">
         <div class="destaque">
             <h1>Demandas</h1>
-            
+
+            <!-- Campo utilizado para pesquisar demandas pelo título -->
             <input type="text" id="campoBusca" placeholder="Buscar por título">
 
+            <!-- Seleção do critério utilizado para ordenar as demandas -->
             <select id="campoOrdenar">
                 <option value="">Ordenar por...</option>
                 <option value="prioridade">Prioridade</option>
@@ -22,7 +25,10 @@
                 <option value="status">Status</option>
             </select>
 
+            <!-- Botão para limpar os filtros e a ordenação aplicados -->
             <button type="button" id="botaoLimpar">Limpar</button>
+
+            <!-- Tabela utilizada para exibir as demandas cadastradas -->
             <table border="1">
                 <tr>
                     <th>Título</th>
@@ -36,16 +42,26 @@
                     <th>Ações</th>
                 </tr>
 
+                <!-- As linhas da tabela serão preenchidas dinamicamente pelo JavaScript -->
                 <tbody id="corpoTabela">
 
                 </tbody>
             </table>
+
+            <!-- Mensagem exibida quando nenhuma demanda corresponder à pesquisa -->
             <p id="mensagemVazia" style="display: none;">Nenhuma demanda encontrada.</p>
+
             <br>
+
+            <!-- Link para acessar a página de cadastro de novas demandas -->
             <a href="cadastro.html">Cadastrar nova demanda</a>
+
             <br>
+
+            <!-- Link para acessar o dashboard do sistema -->
             <a href="dashboard.html">Ir para o dashboard</a>
-            
+
+            <!-- Arquivo JavaScript responsável pela listagem, pesquisa, filtros e ordenação das demandas -->
             <script src="../JavaScript/demandas.js"></script>
         </div>
     </section>

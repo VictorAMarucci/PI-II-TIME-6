@@ -17,10 +17,12 @@
 
             <h1>FAÇA SEU LOGIN</h1>
 
+            <!-- Formulário utilizado para realizar o login do usuário -->
             <form id="formlogin" novalidate>
 
                 <div class="Login">
 
+                    <!-- Campo para informar o e-mail do usuário -->
                     <label for="usuario_id">E-mail:</label>
                     <input
                         type="email"
@@ -29,10 +31,12 @@
                         placeholder="Digite seu E-mail"
                     >
 
+                    <!-- Local onde será exibida uma mensagem caso o e-mail esteja incorreto -->
                     <p id="erroUsuario" class="mensagem-erro"></p>
 
                     <br>
 
+                    <!-- Campo para informar a senha do usuário -->
                     <label for="senha_id">Senha:</label>
                     <input
                         type="password"
@@ -41,18 +45,21 @@
                         placeholder="Digite sua senha"
                     >
 
+                    <!-- Local onde será exibida uma mensagem caso a senha esteja incorreta -->
                     <p id="erroSenha" class="mensagem-erro"></p>
 
                 </div>
 
                 <br>
 
+                <!-- Botão responsável por enviar os dados do formulário para validação -->
                 <div class="botão-login">
                     <input id="botaoEnviar_id" type="submit" value="Login">
                 </div>
 
             </form>
 
+            <!-- Arquivo JavaScript responsável pela validação dos campos e pelo processo de login -->
             <script src="../JavaScript/login.js"></script>
 
         </div>

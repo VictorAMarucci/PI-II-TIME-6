@@ -1,4 +1,5 @@
-<!--AUTOR: GUSTAVO MARTINS -->
+
+<!-- AUTOR: GUSTAVO MARTINS -->
 
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -13,13 +14,15 @@
 <body>
     <section class="alinharcentro">
         <div class="destaque">
-            <h1 >Dashboard de Demandas</h1>
+            <h1>Dashboard de Demandas</h1>
 
+            <!-- Descrição geral da finalidade do dashboard e das informações apresentadas -->
             <p> Interface simples para listagem de todas as principais demandas
                 e classificação de desempenho por <u><b>Prioridade</b></u>, <u><b>Tipo</b></u>, <u><b>Crítica</b></u> e
                 <u><b>Prazo de cada demanda</b></u>.</p>
 
-                <!-- NAVEGAÇÃO -->
+            <!-- NAVEGAÇÃO -->
+            <!-- Links para acessar outras páginas do sistema -->
             <nav class="navegacao-dashboard">
                 <h2>Navegação</h2>
 
@@ -33,6 +36,7 @@
             </nav>
 
             <!-- DEMANDAS POR BLOCOS -->
+            <!-- Tabela que apresenta a quantidade de demandas separadas por prioridade e tipo -->
             <h2>Visão geral</h2>
             <table border="1" id="tabelaGeral">
 
@@ -45,6 +49,7 @@
                     <th>Total</th>
                 </tr>
 
+                <!-- Quantidade de demandas críticas divididas por tipo -->
                 <tr>
                     <td>Crítica</td>
                     <td>xx</td>
@@ -54,6 +59,7 @@
                     <td>xx</td>
                 </tr>
 
+                <!-- Quantidade de demandas com prioridade alta -->
                 <tr>
                     <td>Alta</td>
                     <td>xx</td>
@@ -63,6 +69,7 @@
                     <td>xx</td>
                 </tr>
 
+                <!-- Quantidade de demandas com prioridade média -->
                 <tr>
                     <td>Média</td>
                     <td>xx</td>
@@ -72,6 +79,7 @@
                     <td>xx</td>
                 </tr>
 
+                <!-- Quantidade de demandas com prioridade baixa -->
                 <tr>
                     <td>Baixa</td>
                     <td>xx</td>
@@ -81,6 +89,7 @@
                     <td>xx</td>
                 </tr>
 
+                <!-- Linha com o total de demandas de cada tipo e a quantidade geral -->
                 <tr>
                     <th>Total</th>
                     <th>xx</th>
@@ -91,8 +100,9 @@
                 </tr>
 
             </table>
-            
+
             <!-- PRIORIDADE -->
+            <!-- Tabela que apresenta a quantidade de demandas de acordo com cada prioridade -->
             <div>
 
                 <h2>Por Prioridade</h2>
@@ -110,7 +120,7 @@
                     </tr>
 
                     <tr>
-                        <td >Alta</td>
+                        <td>Alta</td>
                         <td>xxx</td>
                     </tr>
 
@@ -127,8 +137,9 @@
                 </table>
 
             </div>
-            
+
             <!-- TIPO -->
+            <!-- Tabela que mostra a quantidade de demandas separadas pelo tipo -->
             <div>
 
                 <h2>Por Tipo</h2>
@@ -165,120 +176,115 @@
             </div>
 
             <!-- STATUS -->
+            <!-- Tabela utilizada para acompanhar a quantidade de demandas em cada situação -->
             <div>
-            
                 <h2>Por Status</h2>
-            
                 <table border="1" id="tabelaStatus">
-            
                     <tr>
                         <th>Status</th>
                         <th>Quantidade</th>
                     </tr>
-            
                     <tr>
                         <td>Aberta</td>
                         <td>0</td>
                     </tr>
-            
                     <tr>
                         <td>Em andamento</td>
                         <td>0</td>
                     </tr>
-            
                     <tr>
                         <td>Em revisão</td>
                         <td>0</td>
                     </tr>
-            
                     <tr>
                         <td>Concluída</td>
                         <td>0</td>
                     </tr>
-            
                     <tr>
                         <td>Cancelada</td>
                         <td>0</td>
                     </tr>
-            
                 </table>
-            
             </div>
 
-             <!-- CRITICAS EM ABERTO -->
+            <!-- CRÍTICAS EM ABERTO -->
+            <!-- Lista das demandas críticas que ainda precisam de atenção -->
             <div>
 
                 <h2>Críticas em aberto </h2>
-                <table border="1"  id="tabelaCriticas">
+                <table border="1" id="tabelaCriticas">
 
-                <tr>
-                    <th>Título</th>
-                    <th>Responsável</th>
-                    <th>Prioridade</th>
-                </tr>
+                    <tr>
+                        <th>Título</th>
+                        <th>Responsável</th>
+                        <th>Prioridade</th>
+                    </tr>
 
-                <tr>
-                    <td>Login não valida senha vazia</td>
-                    <td>Ana Souza</td>
-                    <td>Crítica</td>
-                </tr>
+                    <!-- Exemplo de demanda crítica com responsável atribuído -->
+                    <tr>
+                        <td>Login não valida senha vazia</td>
+                        <td>Ana Souza</td>
+                        <td>Crítica</td>
+                    </tr>
 
-                <tr>
-                    <td>Falha ao salvar sem comentário</td>
-                    <td>Sem responsável</td>
-                    <td >Crítica</td>
-                </tr>
+                    <!-- Exemplo de demanda crítica sem responsável definido -->
+                    <tr>
+                        <td>Falha ao salvar sem comentário</td>
+                        <td>Sem responsável</td>
+                        <td>Crítica</td>
+                    </tr>
 
-                <tr>
-                    <td>Erro 500 ao filtrar demandas</td>
-                    <td>Carlos Lima</td>
-                    <td >Crítica</td>
-                </tr>
+                    <!-- Outra demanda crítica que precisa ser acompanhada -->
+                    <tr>
+                        <td>Erro 500 ao filtrar demandas</td>
+                        <td>Carlos Lima</td>
+                        <td>Crítica</td>
+                    </tr>
 
                 </table>
 
             </div>
 
-             <!-- PRAZOS PROXIMOS DO FIM -->
+            <!-- PRAZOS PRÓXIMOS DO FIM -->
+            <!-- Tabela utilizada para acompanhar demandas que estão próximas do prazo de entrega -->
             <div>
-            
-            <h2>Prazo próximo do fim</h2>
-            <table border="1" id="tabelaPrazos">
+                <h2>Prazo próximo do fim</h2>
+                <table border="1" id="tabelaPrazos">
 
-                <tr>
-                    <th>Título</th>
-                    <th>Status</th>
-                    <th>Prazo</th>
-                </tr>
+                    <tr>
+                        <th>Título</th>
+                        <th>Status</th>
+                        <th>Prazo</th>
+                    </tr>
 
-                <tr>
-                    <td>Ajustar layout do dashboard</td>
-                    <td>Em andamento</td>
-                    <td>xx/xx</td>
-                </tr>
+                    <!-- Exemplo de demanda em andamento com prazo próximo -->
+                    <tr>
+                        <td>Ajustar layout do dashboard</td>
+                        <td>Em andamento</td>
+                        <td>xx/xx</td>
+                    </tr>
 
-                <tr>
-                    <td>Revisar cadastro de projeto</td>
-                    <td>Em revisão</td>
-                    <td>xx/xx</td>
-                </tr>
+                    <!-- Exemplo de demanda que está em revisão -->
+                    <tr>
+                        <td>Revisar cadastro de projeto</td>
+                        <td>Em revisão</td>
+                        <td>xx/xx</td>
+                    </tr>
 
-                <tr>
-                    <td>Documentar API de feriados</td>
-                    <td>Aberta</td>
-                    <td>xx/xx</td>
-                </tr>
+                    <!-- Exemplo de demanda ainda aberta -->
+                    <tr>
+                        <td>Documentar API de feriados</td>
+                        <td>Aberta</td>
+                        <td>xx/xx</td>
+                    </tr>
 
-            </table>
-        </div>
+                </table>
+            </div>
         </div>
     </section>
+
+    <!-- Arquivo JavaScript responsável por atualizar as informações e os indicadores do dashboard -->
     <script src="../JavaScript/dashboard.js"></script>
 </body>
 
 </html>
-
-
-               
-
-       
