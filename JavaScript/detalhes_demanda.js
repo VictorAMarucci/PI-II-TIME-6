@@ -123,6 +123,7 @@ async function carregarDemanda() {
     document.getElementById("prazo").textContent = formatarData(demandaEncontrada.prazoFinalizacao, false);
 
     await carregarComentarios(idDemanda);
+    await carregarHistorico(idDemanda);
 }
 
 // Função responsável por buscar e exibir os comentários
