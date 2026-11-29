@@ -112,7 +112,7 @@ formulario.addEventListener("submit", async function(event) {
 
         // GUARDAR PERFIL
 
-        sessionStorage.setItem("usuarioNome", dados.usuario.perfil);
+        sessionStorage.setItem("usuarioPerfil", dados.usuario.perfil);
 
         // GUARDAR TOKEN DE AUTENTICAÇÃO
         sessionStorage.setItem("token", dados.token);
