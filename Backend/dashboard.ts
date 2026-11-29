@@ -7,8 +7,8 @@ import oracledb from 'oracledb';
 // Importa a função responsável por obter uma conexão com o banco de dados.
 import { obterConexao } from './db';
 
-// Tira acento e deixa minúsculo, para comparar "Crítica" com "Critica"
-// Padroniza um texto para facilitar comparações, ignorando acentos e diferenças entre maiúsculas e minúsculas.
+// Deixa o texto sem acento e minúsculo.
+// Serve para comparar "Crítica" (banco estrutura.sql) com "Critica" (formulário cadastro.html) como sendo o mesmo valor.
 function semAcento(texto: any): string {
     return String(texto || '')
         .normalize('NFD')
@@ -39,10 +39,10 @@ function acharNome(valor: any, lista: string[]): string {
 // Configura a rota responsável por fornecer os dados do dashboard.
 export function configurarRotasDashboard(app: Express) {
 
-    // Rota GET que retorna os indicadores e as listas utilizadas na tela do dashboard.
+    // Rota GET que retorna todos os indicadores e as listas utilizadas na tela do dashboard.
     app.get("/dashboard", async (req: Request, res: Response) => {
 
-        // Variável que armazenará a conexão com o banco para permitir seu fechamento no finally.
+        // Variável que fica fora do try para o finally conseguir fechar a conexão, mesmo se der erro.
         let conexao: oracledb.Connection | undefined;
 
         try {
@@ -92,6 +92,7 @@ export function configurarRotasDashboard(app: Express) {
             const matriz: Record<string, Record<string, number>> = {};
 
             // Inicializa os contadores de prioridade e as combinações da matriz.
+            //A Lista de prioridade e a de tipo,juntas,calculam quantas demandas são "críticas" e do tipo "defeito".
             for (let i = 0; i < listaPrioridades.length; i++) {
                 prioridade[listaPrioridades[i]] = 0;
                 matriz[listaPrioridades[i]] = {};
@@ -146,14 +147,13 @@ export function configurarRotasDashboard(app: Express) {
                 // Guarda a demanda atual para facilitar o acesso aos seus dados.
                 const d = demandas[i];
 
-                // Converte para o nome oficial (com acento)
+                // Converte o que veio do banco para o nome oficial (com acento)
                 // Padroniza prioridade, status e tipo para evitar diferenças de escrita.
                 const nomePrioridade = acharNome(d.prioridade, listaPrioridades);
                 const nomeStatus = acharNome(d.status, listaStatus);
                 const nomeTipo = acharNome(d.tipo, listaTipos);
 
-                // Troca os valores da demanda pelos nomes oficiais,
-                // assim a tela sempre recebe tudo padronizado
+                // Troca os valores da demanda pelos nomes oficiais para que a tela sempre receba tudo padronizado
                 d.prioridade = nomePrioridade || d.prioridade;
                 d.status = nomeStatus || d.status;
                 d.tipo = nomeTipo || d.tipo;
@@ -176,7 +176,7 @@ export function configurarRotasDashboard(app: Express) {
                     tipo[nomeTipo]++;
                 }
 
-                // Matriz de prioridade por tipo
+                // Matriz de prioridade por tipo. 
                 // Registra a combinação entre a prioridade e o tipo da demanda.
                 if (nomePrioridade && nomeTipo) {
                     matriz[nomePrioridade][nomeTipo]++;
@@ -193,8 +193,8 @@ export function configurarRotasDashboard(app: Express) {
                     criticasEmAberto.push(d);
                 }
 
-                // Demandas próximas do prazo (de hoje até 3 dias)
-                // Verifica se a demanda está em aberto e possui prazo dentro do período definido.
+                // Demandas próximas do prazo (de hoje até 3 dias).
+                // Verifica se a demanda está em aberto e possui prazo dentro do período definido.Demandas sem prazo e com validade vencida(prazo menor que hoje) são ignoradas.
                 if (
                     emAberto &&
                     d.prazo &&
