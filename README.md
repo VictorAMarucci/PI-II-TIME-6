@@ -101,11 +101,11 @@
   "email": "lucas@email.com",
   "senha": "12345678"
   }
-# 2. Projetos
+### 2. Projetos
 ## GET /projetos
 - Retorna a lista de projetos cadastrados
 - Exemplo:  http://localhost:3000/projetos
-# 3. Demandas
+### 3. Demandas
 ## GET /demandas
 - Retorna a lista de demandas cadastradas
 - Permite realizar buscas e aplicar filtros
@@ -141,7 +141,7 @@
 - Exemplo: GET /demandas/1/historico
 - As alterações realizadas nas demandas são registradas na tabela HISTORICO_DEMANDAS.
 - São armazenadas informações como a demanda alterada, o usuário responsável pela alteração, o campo modificado, o valor anterior e o novo valor.
-# 4. Comentários
+### 4. Comentários
 ## GET /demandas/:id/comentarios
 - Retorna os comentários associados a uma demanda específica.
 ## POST /demandas/:id/comentarios
@@ -153,7 +153,7 @@
 {
   "texto": "A correção foi realizada e está pronta para revisão."
 }
-# 5. Dashboard
+### 5. Dashboard
 ## GET /dashboard
 - Retorna indicadores gerais das demandas, incluindo:
 - Total de Demandas
@@ -164,7 +164,7 @@
 - Demandas próximas do prazo
 - Exemplo:
 - http://localhost:3000/dashboard
-# 6. Teste da API
+### 6. Teste da API
 - As rotas da API foram testadas utilizando as seguintes ferramentas:
 - Thunder Client.
 - Postman.
