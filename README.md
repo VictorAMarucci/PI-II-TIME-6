@@ -124,6 +124,11 @@
 - Administradores e Líderes de Projeto possuem permissões adicionais de edição e alteração de status, respeitando as regras de transição implementadas.
 - Na alteração do prazo de finalização, o sistema também consulta uma API externa de feriados nacionais para validar a data informada.
 ## Histórico de alterações
+## GET /demandas/:id/historico
+- Retorna o histórico de alterações de uma demanda específica.
+- Apresenta informações como o usuário responsável pela alteração, o campo modificado, o valor anterior, o novo valor e a data da alteração.
+- O acesso é permitido aos perfis Administrador, Líder de Projeto e Membro da Equipe, respeitando as permissões de acesso à demanda.
+- Exemplo: GET /demandas/1/historico
 - As alterações realizadas nas demandas são registradas na tabela HISTORICO_DEMANDAS.
 - São armazenadas informações como a demanda alterada, o usuário responsável pela alteração, o campo modificado, o valor anterior e o novo valor.
 # 4. Comentários
