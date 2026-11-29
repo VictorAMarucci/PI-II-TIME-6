@@ -128,11 +128,7 @@
   "usuarioId": 1,
   "texto": "A correção foi realizada e está pronta para revisão."
 }
-# 5. Funcionalidades em desenvolvimento
-- Integração das rotas restantes da API com o banco de dados Oracle.
-- Persistência das demandas, comentários e demais informações no banco de dados.
-- Integração dos indicadores do dashboard com os dados armazenados no Oracle.
-# 6. Dashboard
+# 5. Dashboard
 ## GET /dashboard
 - Retorna indicadores gerais das demandas, incluindo:
 - Total de Demandas
@@ -143,7 +139,7 @@
 - Demandas próximas do prazo
 - Exemplo:
 - http://localhost:3000/dashboard
-# 7. Teste da API
+# 6. Teste da API
 - As rotas da API foram testadas utilizando as seguintes ferramentas:
 - Thunder Client.
 - Postman.
