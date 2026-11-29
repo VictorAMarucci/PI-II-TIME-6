@@ -48,8 +48,12 @@
 - DB_USER: usuário utilizado para acessar o Oracle.
 - DB_PASSWORD: senha do usuário do banco.
 - DB_CONNECT_STRING: endereço de conexão com o Oracle, composto pelo host, porta e nome do serviço.
-- JWT_SECRET=sua_chave_secreta
-- Importante: substitua os valores de exemplo pelas configurações reais da instância Oracle utilizada pelo grupo. Não compartilhe nem envie o arquivo .env para o GitHub, pois ele contém credenciais de acesso.
+- JWT_SECRET= chave secreta utilizada para assinar e validar os tokens de autenticação da API.
+- Para gerar uma chave aleatória, execute o seguinte comando no terminal, dentro da pasta Backend:
+- node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+- Copie o valor gerado e coloque no arquivo .env:
+- JWT_SECRET=cole_aqui_a_chave_gerada
+- Importante: cada ambiente deve possuir sua própria chave secreta. Não compartilhe essa chave nem a envie para o GitHub.
 ## Criação das tabelas
 - O projeto possui o arquivo estruturas.sql, responsável pela criação das tabelas do banco de dados
 - Para executar o script:
