@@ -323,6 +323,8 @@ botaoEditar.addEventListener("click", async function() {
         ).forEach(campo => {
             campo.disabled = campo.id !== "edicaoStatus";
         });
+        mensagemEdicao.textContent =
+            "Como membro da equipe, você não pode editar os dados da demanda. Você só pode alterar o status de Aberta para Em andamento e de Em andamento para Em revisão, desde que a demanda esteja atribuída a você.";
 
         const status = document.getElementById("edicaoStatus");
         const atual = demandaAtual.status.normalize("NFD")
