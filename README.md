@@ -113,19 +113,29 @@
 - Cadastra uma nova demanda
 - Recebe informações como título, descrição, tipo, prioridade, projeto, responsável e prazo de finalização.
 - O status inicial é definido automaticamente como Aberta.
+- O prazo de finalização é validado por meio de uma consulta a uma API externa de feriados nacionais, impedindo o cadastro de demandas com prazo em feriados nacionais.
 ## PUT /demandas/:id
 - Atualiza as informações de uma demanda existente.
-- Permite editar os dados da demanda identificada pelo ID.
+- Permite alterar os dados da demanda, como título, descrição, tipo, prioridade, projeto, responsável e prazo de finalização.
+- Também é responsável pela alteração do status e pelo cancelamento da demanda, conforme as permissões de cada perfil.
+- Para o perfil Membro da Equipe, são permitidas somente as transições:
+-- Aberta → Em andamento.
+-- Em andamento → Em revisão.
+- Administradores e Líderes de Projeto possuem permissões adicionais de edição e alteração de status, respeitando as regras de transição implementadas.
+- Na alteração do prazo de finalização, o sistema também consulta uma API externa de feriados nacionais para validar a data informada.
+## Histórico de alterações
+- As alterações realizadas nas demandas são registradas na tabela HISTORICO_DEMANDAS.
+- São armazenadas informações como a demanda alterada, o usuário responsável pela alteração, o campo modificado, o valor anterior e o novo valor.
 # 4. Comentários
 ## GET /demandas/:id/comentarios
 - Retorna os comentários associados a uma demanda específica.
 ## POST /demandas/:id/comentarios
 - Cadastra um comentário em uma demanda
-- Recebe o ID do usuário e o texto do comentário.
+- Recebe o texto do comentário no corpo da requisição.
+- O ID do usuário é obtido automaticamente por meio da autenticação.
 - Exemplo de corpo da requisição:
 
 {
-  "usuarioId": 1,
   "texto": "A correção foi realizada e está pronta para revisão."
 }
 # 5. Dashboard
