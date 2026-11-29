@@ -96,7 +96,7 @@ Após executar o `dados_iniciais.sql`, utilize os usuários abaixo para testar o
 ## Execução do Frontend
 - Abra a pasta do projeto no Visual Studio Code.
 - Certifique-se de que a extensão Live Server esteja instalada.
-- Localize o arquivo HTML inicial do sistema.
+- Localize tela_login.html.
 - Clique com o botão direito no arquivo e selecione "Open with Live Server".
 - O frontend será aberto no navegador.
 - Certifique-se de que o backend esteja em execução na porta 3000 e que o banco de dados Oracle esteja acessível.
