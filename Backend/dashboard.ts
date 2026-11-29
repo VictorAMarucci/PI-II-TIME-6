@@ -11,8 +11,8 @@ import { obterConexao } from './db';
 // Serve para comparar "Crítica" (banco estrutura.sql) com "Critica" (formulário cadastro.html) como sendo o mesmo valor.
 function semAcento(texto: any): string {
     return String(texto || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .normalize('NFD')    //NFD:Normalization Form D,significa a separação de letra e acento.
+        .replace(/[\u0300-\u036f]/g, '')    //Apaga os acentos que ficaram soltos.
         .toLowerCase()
         .trim();
 }
