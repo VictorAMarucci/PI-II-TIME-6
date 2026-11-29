@@ -69,6 +69,11 @@
 - COMENTARIOS
 - HISTORICO_DEMANDAS
 - MEMBROS_PROJETO
+### Carga inicial de dados (Seed)
+- Após criar as tabelas, execute o arquivo dados_iniciais.sql no SQL Developer.
+- Esse arquivo realiza o cadastro de três usuários de teste, um projeto e os vínculos entre o Líder de Projeto e o Membro da Equipe.
+- As demandas e os comentários não são inseridos inicialmente, pois podem ser cadastrados durante a utilização do sistema, conforme as permissões de cada perfil.
+- Execute o arquivo somente uma vez em um banco de testes vazio.
 ## Execução do Servidor
 - Compile os arquivos TypeScript:
 - npm run build
