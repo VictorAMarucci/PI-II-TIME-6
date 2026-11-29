@@ -1,58 +1,56 @@
 # PI_2
-# Integrantes
+## Integrantes
 - Eduardo Monteiro da Fonseca
 - Gustavo Martins Missawa
 - Leonardo Fiorini
 - Lucas da Mata Prado
 - Victor de Almeida Marucci
-# Informações Acadêmicas
+## Informações Acadêmicas
 - Curso: Engenharia de Software
 - Componente Curricular: Projeto Integrador 2
 - Semestre/Ano: 2º semestre de 2026
 - Professora Orientadora: Renata Arantes
-# Sobre o Projeto 
+## Sobre o Projeto 
 - O PI_2 consiste no desenvolvimento de um Sistema de Acompanhamento de Demandas de Desenvolvimento, com o objetivo de auxiliar no gerenciamento e acompanhamento das demandas de um projeto.
-# Tecnologias Utilizadas
-# Linguagens
+## Tecnologias Utilizadas
+### Linguagens
 - HTML
 - CSS
 - JavaScript
 - TypeScript
 - SQL
-# Tecnologias e Ferramentas
+### Tecnologias e Ferramentas
 - Node.js
 - Express
 - npm
-# Banco de Dados
+### Banco de Dados
 - Oracle Database
-# Requisitos do Ambiente
+## Requisitos do Ambiente
 - Node.js instalado
 - npm instalado
 - Oracle Database instalado ou acessível por meio de uma instância configurada.
 - Credenciais e configurações de conexão com o banco de dados.
-# Instalação
+## Instalação
 - Clone o repositório:
 - git clone https://github.com/VictorAMarucci/PI-II-TIME-6.git
 - Acesse a pasta do backend em um terminal:
 - cd PI-II-TIME-6/Backend
 - Instale as dependências:
 - npm install
-# Configuração Oracle Database
+## Configuração Oracle Database
 - Para conectar a API ao Oracle Database, é necessário configurar as variáveis de ambiente utilizadas pelo backend.
-## Arquivo .env
+### Arquivo .env
 - Na pasta Backend, crie um arquivo chamado .env e configure as seguintes variáveis:
 
 - DB_USER=seu_usuario
 - DB_PASSWORD=sua_senha
 - DB_CONNECT_STRING=localhost:1521/seu_service_name
-
 - DB_USER: usuário utilizado para acessar o Oracle.
-
 - DB_PASSWORD: senha do usuário do banco.
-
 - DB_CONNECT_STRING: endereço de conexão com o Oracle, composto pelo host, porta e nome do serviço.
+- JWT_SECRET=sua_chave_secreta
 - Importante: substitua os valores de exemplo pelas configurações reais da instância Oracle utilizada pelo grupo. Não compartilhe nem envie o arquivo .env para o GitHub, pois ele contém credenciais de acesso.
-# Criação das tabelas
+## Criação das tabelas
 - O projeto possui o arquivo estruturas.sql, responsável pela criação das tabelas do banco de dados
 - Para executar o script:
 - Abra o SQL Developer.
@@ -67,7 +65,7 @@
 - COMENTARIOS
 - HISTORICO_DEMANDAS
 - MEMBROS_PROJETO
-# Execução do Servidor
+## Execução do Servidor
 - Compile os arquivos TypeScript:
 - npm run build
 - Inicie o Servidor:
@@ -77,9 +75,17 @@
 - http://localhost:3000
 - Observação: sempre que algum arquivo TypeScript for modificado, execute novamente npm run build antes de npm start.
 - A conexão com o Oracle é inicializada automaticamente durante a inicialização do servidor. Caso as configurações do .env estejam incorretas ou o banco não esteja acessível, o servidor apresentará um erro de inicialização.
-# Rotas da API
+## Execução do Frontend
+- Abra a pasta do projeto no Visual Studio Code.
+- Certifique-se de que a extensão Live Server esteja instalada.
+- Localize o arquivo HTML inicial do sistema.
+- Clique com o botão direito no arquivo e selecione "Open with Live Server".
+- O frontend será aberto no navegador.
+- Certifique-se de que o backend esteja em execução na porta 3000 e que o banco de dados Oracle esteja acessível.
+- Observação: o frontend realiza requisições à API disponibilizada pelo backend em http://localhost:3000.
+## Rotas da API
 - A API disponibiliza rotas para autenticação, gerenciamento de usuários, projetos, demandas e comentários.
-# 1. Usuários e autenticação
+### 1. Usuários e autenticação
 ## GET /usuarios
 - Retorna a lista de usuários cadastrados, sem expor suas senhas.
 - Exemplo:
