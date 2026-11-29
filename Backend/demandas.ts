@@ -1143,20 +1143,41 @@ export function configurarRotasDemandas(app: Express) {
             try {
                 conexao = await obterConexao();
 
-                const demandaRes = await conexao.execute(
-                    `SELECT id
+                let sql = `
+                    SELECT id
                     FROM demandas
                     WHERE id = :id
-                    AND (
-                        EXISTS (
-                            SELECT 1
-                            FROM membros_projeto mp
-                            WHERE mp.projeto_id = demandas.projeto_id
-                            AND mp.usuario_id = :usuarioId
+                `;
+
+                const binds: any = { id };
+
+                if (usuario.perfil === 'Líder de Projeto') {
+                    sql += `
+                        AND projeto_id IN (
+                            SELECT projeto_id
+                            FROM membros_projeto
+                            WHERE usuario_id = :usuarioId
                         )
-                        OR demandas.responsavel_id = :usuarioId
-                    )`,
-                    { id, usuarioId },
+                    `;
+                    binds.usuarioId = usuarioId;
+
+                } else if (usuario.perfil === 'Membro da Equipe') {
+                    sql += `
+                        AND (
+                            projeto_id IN (
+                                SELECT projeto_id
+                                FROM membros_projeto
+                                WHERE usuario_id = :usuarioId
+                            )
+                            OR responsavel_id = :usuarioId
+                        )
+                    `;
+                    binds.usuarioId = usuarioId;
+                }
+
+                const demandaRes = await conexao.execute(
+                    sql,
+                    binds,
                     { outFormat: oracledb.OUT_FORMAT_OBJECT }
                 );
 
