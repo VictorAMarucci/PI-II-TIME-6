@@ -74,6 +74,14 @@
 - Esse arquivo realiza o cadastro de três usuários de teste, um projeto e os vínculos entre o Líder de Projeto e o Membro da Equipe.
 - As demandas e os comentários não são inseridos inicialmente, pois podem ser cadastrados durante a utilização do sistema, conforme as permissões de cada perfil.
 - Execute o arquivo somente uma vez em um banco de testes vazio.
+### Credenciais de acesso para testes
+- Após executar o `dados_iniciais.sql`, utilize os usuários abaixo para testar os diferentes perfis de acesso do sistema:
+| Perfil | E-mail | Senha |
+| :--- | :--- | :--- |
+| **Administrador** | `admin@teste.com` | `Admin123` |
+| **Líder de Projeto** | `lider@teste.com` | `Lider123` |
+| **Membro da Equipe** | `membro@teste.com` | `Membro123` |
+
 ## Execução do Servidor
 - Compile os arquivos TypeScript:
 - npm run build
