@@ -192,6 +192,103 @@ async function carregarComentarios(id) {
     }
 }
 
+
+// Função responsável por buscar e exibir o histórico de alterações
+async function carregarHistorico(id) {
+
+    // Recupera os elementos HTML onde o histórico será exibido
+    const lista = document.getElementById("listaHistorico");
+    const mensagemVazia = document.getElementById("mensagemSemHistorico");
+    const mensagemHistorico = document.getElementById("mensagemHistorico");
+
+    try {
+
+        // Recupera o token do usuário logado
+        const token = sessionStorage.getItem("token");
+
+        // Solicita ao backend o histórico da demanda selecionada
+        const resposta = await fetch(
+            `http://localhost:3000/demandas/${id}/historico`,
+            {
+                method: "GET",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                }
+            }
+        );
+
+        // Verifica se a consulta foi realizada corretamente
+        if (!resposta.ok) {
+            throw new Error(`Erro HTTP: ${resposta.status}`);
+        }
+
+        // Converte a resposta para JSON
+        const historico = await resposta.json();
+
+        // Remove os registros antigos antes de atualizar a lista
+        lista.querySelectorAll(".registroHistorico").forEach(function(elemento) {
+            elemento.remove();
+        });
+
+        mensagemHistorico.textContent = "";
+
+        // Verifica se existem alterações registradas
+        if (historico.length === 0) {
+            mensagemVazia.textContent = "Nenhuma alteração registrada nesta demanda.";
+            mensagemVazia.style.display = "block";
+            return;
+        }
+
+        // Esconde a mensagem de histórico vazio
+        mensagemVazia.style.display = "none";
+
+        // Percorre cada registro retornado pelo backend
+        historico.forEach(function(registro) {
+
+            // Cria os elementos que apresentarão as informações
+            const div = document.createElement("div");
+            const usuario = document.createElement("strong");
+            const campo = document.createElement("p");
+            const valores = document.createElement("p");
+            const data = document.createElement("small");
+
+            div.classList.add("registroHistorico");
+
+            // Exibe o nome de quem realizou a alteração
+            usuario.textContent = registro.nomeUsuario || "Usuário desconhecido";
+
+            // Exibe qual campo da demanda foi alterado
+            campo.textContent = `Campo alterado: ${registro.campoAlterado}`;
+
+            // Exibe o valor anterior e o novo valor
+            valores.textContent =
+                `De: ${registro.valorAnterior ?? "Não definido"} ` +
+                `→ Para: ${registro.valorNovo ?? "Não definido"}`;
+
+            // Formata a data e o horário da alteração
+            data.textContent = formatarData(registro.dataAlteracao, true);
+
+            // Adiciona as informações ao registro
+            div.appendChild(usuario);
+            div.appendChild(campo);
+            div.appendChild(valores);
+            div.appendChild(data);
+
+            // Adiciona o registro à seção de histórico
+            lista.appendChild(div);
+        });
+
+    } catch (erro) {
+
+        // Exibe uma mensagem caso não seja possível consultar o histórico
+        mensagemHistorico.textContent = "Não foi possível carregar o histórico de alterações.";
+
+        console.error("Erro ao buscar histórico:", erro);
+    }
+}
+
+
 // Comentários formulário
 const formularioComentario = document.getElementById("formComentario");
 const campoTexto = document.getElementById("textoComentario");
@@ -247,6 +344,9 @@ formularioComentario.addEventListener("submit", async function(event) {
         mensagemComentario.textContent = dados.mensagem || "Comentário cadastrado com sucesso!";
         campoTexto.value = "";
         await carregarComentarios(idDemanda);
+
+        // Carrega também o histórico de alterações da demanda
+        await carregarHistorico(idDemanda);
 
     } catch (erro) {
         mensagemComentario.textContent = "Não foi possível conectar ao servidor.";

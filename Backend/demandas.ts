@@ -1000,6 +1000,160 @@ export function configurarRotasDemandas(app: Express) {
     );
 
 
+    
+    // Autor: Victor Marucci
+    // Consultar o histórico de alterações de uma demanda
+    app.get(
+        '/demandas/:id/historico',
+
+        // Verifica se o usuário está autenticado
+        autenticar,
+
+        // Permite que os três perfis consultem o histórico
+        verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
+
+        async (req: Request, res: Response) => {
+
+            // Recupera o ID da demanda informado na URL
+            const id = Number(req.params.id);
+
+            // Recupera os dados do usuário autenticado
+            const usuario = (req as any).usuario;
+
+            // Verifica se o ID é um número inteiro e positivo
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({
+                    mensagem: 'ID inválido.'
+                });
+            }
+
+            let conexao: any;
+
+            try {
+                // Abre uma conexão com o banco de dados Oracle
+                conexao = await obterConexao();
+
+                // Consulta a demanda para verificar se ela existe
+                
+                // Consulta a demanda para verificar se ela existe
+                let sqlDemanda = `
+                    SELECT id
+                    FROM demandas
+                    WHERE id = :id
+                `;
+
+                // Armazena os parâmetros utilizados na consulta
+                const binds: Record<string, any> = { id };
+
+                // Verifica as permissões do Líder de Projeto
+                // Ele só pode consultar demandas dos projetos aos quais está vinculado
+                if (usuario.perfil === 'Líder de Projeto') {
+                    sqlDemanda += `
+                        AND projeto_id IN (
+                            SELECT projeto_id
+                            FROM membros_projeto
+                            WHERE usuario_id = :usuarioId
+                        )
+                    `;
+
+                    binds.usuarioId = usuario.id;
+
+                // Verifica as permissões do Membro da Equipe
+                // Ele pode consultar demandas dos projetos aos quais está vinculado
+                // ou demandas atribuídas diretamente a ele
+                } else if (usuario.perfil === 'Membro da Equipe') {
+                    sqlDemanda += `
+                        AND (
+                            projeto_id IN (
+                                SELECT projeto_id
+                                FROM membros_projeto
+                                WHERE usuario_id = :usuarioId
+                            )
+                            OR responsavel_id = :usuarioId
+                        )
+                    `;
+
+                    binds.usuarioId = usuario.id;
+                }
+
+                // Executa a consulta para verificar se o usuário tem acesso
+                // O Administrador não recebe restrições adicionais
+                const demandaRes = await conexao.execute(
+                    sqlDemanda,
+                    binds,
+                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                );
+
+
+                // Se a demanda não existir ou o usuário não tiver permissão,
+                // interrompe a execução e retorna uma mensagem de erro
+                if (!demandaRes.rows || demandaRes.rows.length === 0) {
+                    return res.status(404).json({
+                        mensagem: 'Demanda não encontrada ou sem permissão de acesso.'
+                    });
+                }
+
+                // Consulta os registros do histórico da demanda
+                // Faz a junção com a tabela usuarios para recuperar o nome
+                // de quem realizou cada alteração
+                const historicoRes = await conexao.execute(
+                    `SELECT
+                        h.id,
+                        h.demanda_id,
+                        h.usuario_id,
+                        u.nome AS nome_usuario,
+                        h.campo_alterado,
+                        h.valor_anterior,
+                        h.valor_novo,
+                        h.data_alteracao
+                    FROM historico_demandas h
+                    INNER JOIN usuarios u ON u.id = h.usuario_id
+                    WHERE h.demanda_id = :id
+
+                    -- Organiza as alterações da mais antiga para a mais recente
+                    ORDER BY h.data_alteracao ASC, h.id ASC`,
+                    { id },
+                    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+                );
+
+                // Organiza os dados retornados pelo Oracle
+                // e padroniza os nomes das propriedades para utilização no frontend
+                const historico = (historicoRes.rows || []).map((h: any) => ({
+                    id: h.ID ?? h.id,
+                    demandaId: h.DEMANDA_ID ?? h.demanda_id,
+                    usuarioId: h.USUARIO_ID ?? h.usuario_id,
+                    nomeUsuario: h.NOME_USUARIO ?? h.nome_usuario,
+                    campoAlterado: h.CAMPO_ALTERADO ?? h.campo_alterado,
+                    valorAnterior: h.VALOR_ANTERIOR ?? h.valor_anterior,
+                    valorNovo: h.VALOR_NOVO ?? h.valor_novo,
+                    dataAlteracao: h.DATA_ALTERACAO ?? h.data_alteracao
+                }));
+
+                // Retorna a lista de alterações em formato JSON
+                // Caso ainda não existam alterações, retorna uma lista vazia
+                return res.status(200).json(historico);
+
+            } catch (erro) {
+                // Exibe o erro no terminal para facilitar a identificação do problema
+                console.error('Erro ao consultar histórico da demanda:', erro);
+
+                // Retorna uma resposta de erro ao frontend
+                return res.status(500).json({
+                    mensagem: 'Erro ao consultar o histórico no banco de dados.'
+                });
+
+            } finally {
+                // Encerra a conexão com o Oracle, mesmo quando ocorre algum erro
+                if (conexao) {
+                    try {
+                        await conexao.close();
+                    } catch (_) {}
+                }
+            }
+        }
+    );
+
+
     // Funcao app.get demandas id comentarios feita por Victor Marucci
     
     app.get(
