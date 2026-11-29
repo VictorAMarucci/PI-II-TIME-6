@@ -261,27 +261,85 @@ const formularioEdicao = document.getElementById("formEdicao");
 const mensagemEdicao = document.getElementById("mensagemEdicao");
 const botaoCancelarEdicao = document.getElementById("botaoCancelarEdicao");
 
+// Identificar o perfil do usuário logado
+const perfilUsuario = sessionStorage.getItem("usuarioPerfil");
+const usuarioLogadoId = Number(sessionStorage.getItem("usuarioId"));
+
+// Normalizar status para comparar com ou sem acentos
+function normalizarStatusFront(status) {
+    return status
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+}
+
+
+
 // Abrir o formulário e preencher os campos corretamente
 botaoEditar.addEventListener("click", async function() {
+
     if (!demandaAtual) return;
+
+    mensagemEdicao.textContent = "";
+
+    const ehMembro = perfilUsuario === "Membro da Equipe";
+
+    // Verificar se a demanda pertence ao membro
+    if (ehMembro && Number(demandaAtual.responsavelId) !== usuarioLogadoId) {
+        mensagemEdicao.textContent =
+            "Você não tem permissão para editar esta demanda. Ela não está atribuída a você.";
+        secaoEdicao.hidden = false;
+        formularioEdicao.hidden = true;
+        return;
+    }
+
+    formularioEdicao.hidden = false;
 
     document.getElementById("edicaoTitulo").value = demandaAtual.titulo;
     document.getElementById("edicaoDescricao").value = demandaAtual.descricao;
     document.getElementById("edicaoTipo").value = demandaAtual.tipo;
-    
-    // CORRIGIDO: Usando edicaoPrioridade em vez de prioridade
     document.getElementById("edicaoPrioridade").value = demandaAtual.prioridade;
-    
     document.getElementById("edicaoStatus").value = demandaAtual.status;
 
     const projetoIdDemanda = demandaAtual.projetoId || demandaAtual.projeto;
+
     document.getElementById("edicaoProjeto").value = projetoIdDemanda;
 
-    await carregarUsuariosDoProjeto(projetoIdDemanda, demandaAtual.responsavelId || demandaAtual.responsavel);
+    await carregarUsuariosDoProjeto(
+        projetoIdDemanda,
+        demandaAtual.responsavelId || demandaAtual.responsavel
+    );
 
-    document.getElementById("edicaoPrazo").value = demandaAtual.prazoFinalizacao 
-        ? demandaAtual.prazoFinalizacao.split('T')[0] 
-        : "";
+    document.getElementById("edicaoPrazo").value =
+        demandaAtual.prazoFinalizacao
+            ? demandaAtual.prazoFinalizacao.split("T")[0]
+            : "";
+
+    // Membro só pode alterar o status
+    if (ehMembro) {
+        document.querySelectorAll(
+            "#formEdicao input, #formEdicao textarea, #formEdicao select"
+        ).forEach(campo => {
+            campo.disabled = campo.id !== "edicaoStatus";
+        });
+
+        const status = document.getElementById("edicaoStatus");
+        const atual = demandaAtual.status.normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+        status.innerHTML = "";
+
+        status.add(new Option(demandaAtual.status, demandaAtual.status));
+
+        if (atual === "aberta") {
+            status.add(new Option("Em andamento", "Em andamento"));
+        } else if (atual === "em andamento") {
+            status.add(new Option("Em revisão", "Em revisao"));
+        } else {
+            status.disabled = true;
+        }
+    }
 
     secaoEdicao.hidden = false;
 });
