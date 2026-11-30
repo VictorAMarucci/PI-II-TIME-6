@@ -1268,16 +1268,18 @@ export function configurarRotasDemandas(app: Express) {
 
     // Funcao app.post demandas id comentarios feita por Victor Marucci
     
-    app.post(
+   app.post(
     '/demandas/:id/comentarios',
-    autenticar,
-    verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
+    autenticar, // Verifica se o usuário está autenticado
+    verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'), // Permite apenas os perfis autorizados
         async (req: Request, res: Response) => {
 
+            // Pega o ID da demanda pela URL e os dados do usuário logado na requisição
             const id = Number(req.params.id);
             const usuario = (req as any).usuario;
             const usuarioId = usuario.id;
 
+            // Valida se o ID informado é um número inteiro positivo antes de consultar o banco
             if (!Number.isInteger(id) || id <= 0) {
                 return res.status(400).json({
                     error: 'ID inválido'
@@ -1286,6 +1288,7 @@ export function configurarRotasDemandas(app: Express) {
 
             const { texto } = req.body;
 
+            // Garante que o comentário foi enviado como texto e não está vazio
             if (typeof texto !== 'string' || texto.trim().length === 0) {
                 return res.status(400).json({
                     error: 'O comentário não pode ser vazio'
@@ -1297,6 +1300,7 @@ export function configurarRotasDemandas(app: Express) {
             try {
                 conexao = await obterConexao();
 
+                // Consulta base para verificar se a demanda existe
                 let sql = `
                     SELECT id
                     FROM demandas
@@ -1305,6 +1309,7 @@ export function configurarRotasDemandas(app: Express) {
 
                 const binds: any = { id };
 
+                // Se for Líder de Projeto,restringe apenas as demandas dos projetos em que ele participa
                 if (usuario.perfil === 'Líder de Projeto') {
                     sql += `
                         AND projeto_id IN (
@@ -1315,6 +1320,7 @@ export function configurarRotasDemandas(app: Express) {
                     `;
                     binds.usuarioId = usuarioId;
 
+                // Se for Membro da Equipe consegue comentar se fizer parte do projeto ou se for o responsavel pela demanda
                 } else if (usuario.perfil === 'Membro da Equipe') {
                     sql += `
                         AND (
@@ -1328,6 +1334,7 @@ export function configurarRotasDemandas(app: Express) {
                     `;
                     binds.usuarioId = usuarioId;
                 }
+                // Administrador não recebe filtro extra, podendo comentar em qualquer demanda
 
                 const demandaRes = await conexao.execute(
                     sql,
@@ -1335,15 +1342,18 @@ export function configurarRotasDemandas(app: Express) {
                     { outFormat: oracledb.OUT_FORMAT_OBJECT }
                 );
 
+                // Caso não retorne registros, a demanda não existe ou o usuário não tem acesso a ela
                 if (!demandaRes.rows || demandaRes.rows.length === 0) {
                     return res.status(404).json({
                         error: 'Demanda não encontrada ou sem permissão de acesso'
                     });
                 }
 
+                // Prepara a data atual e remove espaços desnecessários nas pontas do texto
                 const dataCriacao = new Date();
                 const textoLimpo = texto.trim();
 
+                // Insere o comentário no banco e já recupera o ID gerado automaticamente
                 const insertRes = await conexao.execute(
                     `INSERT INTO comentarios (
                         demanda_id,
@@ -1366,10 +1376,12 @@ export function configurarRotasDemandas(app: Express) {
                     { autoCommit: true }
                 );
 
+                // Extrai o ID retornado pelo Oracle
                 const novoId = Array.isArray((insertRes.outBinds as any)?.id)
                     ? (insertRes.outBinds as any).id[0]
                     : (insertRes.outBinds as any)?.id;
 
+                // Monta o objeto do comentário recém-criado para devolver na resposta
                 const novoComentario = {
                     id: novoId,
                     demandaId: id,
@@ -1378,12 +1390,14 @@ export function configurarRotasDemandas(app: Express) {
                     dataCriacao
                 };
 
+                // Retorna status 201 com a confirmação e os dados salvos
                 return res.status(201).json({
                     mensagem: 'Comentário cadastrado com sucesso!',
                     comentario: novoComentario
                 });
 
             } catch (erro) {
+                // Registra o erro técnico no console e devolve uma mensagem de error
                 console.error('Erro ao inserir comentário no Oracle:', erro);
 
                 return res.status(500).json({
@@ -1391,6 +1405,7 @@ export function configurarRotasDemandas(app: Express) {
                 });
 
             } finally {
+                // Garante que a conexão com o banco seja encerrada mesmo se ocorrer algum erro
                 if (conexao) {
                     try {
                         await conexao.close();

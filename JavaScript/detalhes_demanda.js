@@ -1,12 +1,15 @@
 // AUTOR: VITOR MARUCCI
 
-// Função auxiliar para formatar datas ISO para padrão
+// Função auxiliar para formatar datas para o padrão brasileiro
 function formatarData(dataString, incluirHora = true) {
+    // Retorna um texto padrão caso não exista data informada
     if (!dataString) return "Não definido";
     
     const data = new Date(dataString);
+    // Se a string não gerar uma data válida devolve o valor original
     if (isNaN(data.getTime())) return dataString;
 
+    // Formata com data e hora ou apenas com a data
     if (incluirHora) {
         return data.toLocaleString("pt-BR", {
             day: "2-digit",
@@ -24,19 +27,22 @@ function formatarData(dataString, incluirHora = true) {
     }
 }
 
-// Função para carregar apenas os usuários vinculados ao projeto da demanda
+// Função para carregar apenas os usuários vinculados ao projeto da demanda no select de responsável
 async function carregarUsuariosDoProjeto(projetoId, usuarioSelecionadoId = null) {
     const selectResponsavel = document.getElementById("edicaoResponsavel");
     if (!selectResponsavel) return;
 
+    // Mostra feedback de carregamento enquanto busca os membros
     selectResponsavel.innerHTML = '<option value="">Carregando...</option>';
 
+    // Exige um projeto selecionado antes de consultar a API
     if (!projetoId) {
         selectResponsavel.innerHTML = '<option value="">Selecione um projeto primeiro</option>';
         return;
     }
 
     try {
+        // Busca na API os membros vinculados ao projeto
         const token = sessionStorage.getItem("token");
         const resposta = await fetch(`http://localhost:3000/projetos/${projetoId}/membros`, {
             method: "GET",
@@ -54,6 +60,7 @@ async function carregarUsuariosDoProjeto(projetoId, usuarioSelecionadoId = null)
 
         const usuarios = await resposta.json();
 
+        // Adiciona opção padrão permitindo deixar a demanda sem responsável
         selectResponsavel.innerHTML = '<option value="">Não atribuído</option>';
 
         if (usuarios.length === 0) {
@@ -61,6 +68,7 @@ async function carregarUsuariosDoProjeto(projetoId, usuarioSelecionadoId = null)
             return;
         }
 
+        // Cria uma opção para cada membro e já deixa selecionado o responsável atual caso houver
         usuarios.forEach(u => {
             const option = document.createElement("option");
             option.value = u.id;
@@ -79,18 +87,22 @@ async function carregarUsuariosDoProjeto(projetoId, usuarioSelecionadoId = null)
     }
 }
 
-// Recuperar o ID da demanda pela URL
+// Recuperar o ID da demanda pela query string da URL
 const parametros = new URLSearchParams(window.location.search);
 const idDemanda = Number(parametros.get("id"));
+// Guarda os dados da demanda carregada para reutilizar na edição
 let demandaAtual = null;
 
+// Busca os detalhes da demanda e preenche a tela
 async function carregarDemanda() {
+    // Interrompe se o ID na URL não for um inteiro positivo válido
     if (!Number.isInteger(idDemanda) || idDemanda <= 0) {
         return;
     }
 
     const token = sessionStorage.getItem("token");
 
+    // Consulta os dados da demanda no backend
     const resposta = await fetch(
         `http://localhost:3000/demandas/${idDemanda}`,
         {
@@ -110,6 +122,7 @@ async function carregarDemanda() {
     const demandaEncontrada = await resposta.json();
     demandaAtual = demandaEncontrada;
 
+    // Preenche os campos textuais da demanda na interface
     document.getElementById("tituloDemanda").textContent = demandaEncontrada.titulo;
     document.getElementById("descricaoDemanda").textContent = demandaEncontrada.descricao;
     document.getElementById("tipo").textContent = demandaEncontrada.tipo;
@@ -118,21 +131,24 @@ async function carregarDemanda() {
     document.getElementById("projeto").textContent = demandaEncontrada.projeto;
     document.getElementById("responsavel").textContent = demandaEncontrada.responsavel;
 
+    // Preenche as datas formatadas
     document.getElementById("criadaEm").textContent = formatarData(demandaEncontrada.dataCriacao, true);
     document.getElementById("atualizadaEm").textContent = formatarData(demandaEncontrada.ultimaAtualizacao, true);
     document.getElementById("prazo").textContent = formatarData(demandaEncontrada.prazoFinalizacao, false);
 
+    // Carrega comentários e histórico vinculados a essa demanda
     await carregarComentarios(idDemanda);
     await carregarHistorico(idDemanda);
 }
 
-// Função responsável por buscar e exibir os comentários
+// Função responsável por buscar e exibir os comentários da demanda
 async function carregarComentarios(id) {
     const lista = document.getElementById("listaComentarios");
     const mensagemVazia = document.getElementById("mensagemSemComentarios");
 
     try {
         const token = sessionStorage.getItem("token");
+        // Busca os comentários no backend
         const resposta = await fetch(
             `http://localhost:3000/demandas/${id}/comentarios`,
             {
@@ -150,12 +166,14 @@ async function carregarComentarios(id) {
 
         const comentarios = await resposta.json();
 
+        // Limpa comentários renderizados anteriormente antes de redesenhar
         lista.querySelectorAll(".comentario").forEach(function(elemento) {
             elemento.remove();
         });
 
         mensagemVazia.textContent = "Ainda não há comentários nesta demanda.";
 
+        // Exibe mensagem de vazio caso não haja comentários
         if (comentarios.length === 0) {
             mensagemVazia.style.display = "block";
             return;
@@ -163,6 +181,7 @@ async function carregarComentarios(id) {
 
         mensagemVazia.style.display = "none";
 
+        // Cria e insere no DOM o bloco visual de cada comentário
         comentarios.forEach(function(comentario) {
             const div = document.createElement("div");
             const usuario = document.createElement("strong");
@@ -183,6 +202,7 @@ async function carregarComentarios(id) {
         });
 
     } catch (erro) {
+        // Remove itens antigos e informa falha no carregamento
         lista.querySelectorAll(".comentario").forEach(function(elemento) {
             elemento.remove();
         });
@@ -290,29 +310,34 @@ async function carregarHistorico(id) {
 }
 
 
-// Comentários formulário
+// Elementos do formulário de comentários
 const formularioComentario = document.getElementById("formComentario");
 const campoTexto = document.getElementById("textoComentario");
 const mensagemComentario = document.getElementById("mensagemComentario");
 
+// Limpa mensagens de feedback assim que o usuário começa a digitar
 campoTexto.addEventListener("input", function() {
     mensagemComentario.textContent = "";
 });
 
+// Envia um novo comentário para a demanda
 formularioComentario.addEventListener("submit", async function(event) {
     event.preventDefault();
 
+    // Valida o ID da demanda antes de enviar
     if (!Number.isInteger(idDemanda) || idDemanda <= 0) {
         mensagemComentario.textContent = "Identificador da demanda inválido.";
         return;
     }
 
+    // Impede envio de comentário vazio ou apenas com espaços
     const texto = campoTexto.value.trim();
     if (texto === "") {
         mensagemComentario.textContent = "Digite um comentário antes de enviar.";
         return;
     }
 
+    // Confere se ha um usuário válido salvo na sessão
     const usuarioId = Number(sessionStorage.getItem("usuarioId"));
     if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
         mensagemComentario.textContent = "Faça login novamente para comentar.";
@@ -322,6 +347,7 @@ formularioComentario.addEventListener("submit", async function(event) {
     const comentario = { usuarioId, texto };
 
     try {
+        // Envia o comentario via POST para o backend
         const resposta = await fetch(
             `http://localhost:3000/demandas/${idDemanda}/comentarios`,
             {
@@ -342,6 +368,7 @@ formularioComentario.addEventListener("submit", async function(event) {
             return;
         }
 
+        // Limpa o campo, mostra confirmação e atualiza comentários e histórico
         mensagemComentario.textContent = dados.mensagem || "Comentário cadastrado com sucesso!";
         campoTexto.value = "";
         await carregarComentarios(idDemanda);
@@ -355,14 +382,13 @@ formularioComentario.addEventListener("submit", async function(event) {
     }
 });
 
-// Elementos e lógica de Edição
 const botaoEditar = document.getElementById("botaoEditar");
 const secaoEdicao = document.getElementById("secaoEdicao");
 const formularioEdicao = document.getElementById("formEdicao");
 const mensagemEdicao = document.getElementById("mensagemEdicao");
 const botaoCancelarEdicao = document.getElementById("botaoCancelarEdicao");
 
-// Identificar o perfil do usuário logado
+// Identifica o perfil e o ID do usuário logado na sessão
 const perfilUsuario = sessionStorage.getItem("usuarioPerfil");
 const usuarioLogadoId = Number(sessionStorage.getItem("usuarioId"));
 
@@ -377,7 +403,7 @@ function normalizarStatusFront(status) {
 
 
 
-// Abrir o formulário e preencher os campos corretamente
+// Abrir o formulário de edição e preencher os campos conforme o perfil do usuário
 botaoEditar.addEventListener("click", async function() {
 
     if (!demandaAtual) return;
@@ -386,7 +412,7 @@ botaoEditar.addEventListener("click", async function() {
 
     const ehMembro = perfilUsuario === "Membro da Equipe";
 
-    // Verificar se a demanda pertence ao membro
+    // Verificar se a demanda pertence ao membro antes de permitir edição
     if (ehMembro && Number(demandaAtual.responsavelId) !== usuarioLogadoId) {
         mensagemEdicao.textContent =
             "Você não tem permissão para editar esta demanda. Ela não está atribuída a você.";
@@ -397,6 +423,7 @@ botaoEditar.addEventListener("click", async function() {
 
     formularioEdicao.hidden = false;
 
+    // Preenche os campos do formulário com os valores atuais da demanda
     document.getElementById("edicaoTitulo").value = demandaAtual.titulo;
     document.getElementById("edicaoDescricao").value = demandaAtual.descricao;
     document.getElementById("edicaoTipo").value = demandaAtual.tipo;
@@ -407,17 +434,19 @@ botaoEditar.addEventListener("click", async function() {
 
     document.getElementById("edicaoProjeto").value = projetoIdDemanda;
 
+    // Carrega os membros do projeto e seleciona o responsável atual
     await carregarUsuariosDoProjeto(
         projetoIdDemanda,
         demandaAtual.responsavelId || demandaAtual.responsavel
     );
 
+    // Preenche o campo de prazo no formato YYYY-MM-DD
     document.getElementById("edicaoPrazo").value =
         demandaAtual.prazoFinalizacao
             ? demandaAtual.prazoFinalizacao.split("T")[0]
             : "";
 
-    // Membro só pode alterar o status
+    // Membro da equipe só pode alterar o status
     if (ehMembro) {
         document.querySelectorAll(
             "#formEdicao input, #formEdicao textarea, #formEdicao select"
@@ -430,6 +459,7 @@ botaoEditar.addEventListener("click", async function() {
         const atual = demandaAtual.status.normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
+        // Limpa e monta apenas os próximos status válidos para o membro
         status.innerHTML = "";
 
         status.add(new Option(demandaAtual.status, demandaAtual.status));
@@ -452,10 +482,11 @@ document.getElementById("edicaoProjeto").addEventListener("change", async functi
     await carregarUsuariosDoProjeto(novoProjetoId);
 });
 
-// Enviar as alterações da demanda
+// Enviar as alterações da demanda para o backend
 formularioEdicao.addEventListener("submit", async function(event) {
     event.preventDefault();
 
+    // Monta o payload com os dados atualizados do formulário
     const demandaAtualizada = {
         titulo: document.getElementById("edicaoTitulo").value.trim(),
         descricao: document.getElementById("edicaoDescricao").value.trim(),
@@ -470,6 +501,7 @@ formularioEdicao.addEventListener("submit", async function(event) {
     };
 
     try {
+        // Envia a atualização via PUT
         const resposta = await fetch(
             `http://localhost:3000/demandas/${idDemanda}`,
             {
@@ -490,6 +522,7 @@ formularioEdicao.addEventListener("submit", async function(event) {
             return;
         }
 
+        // Fecha a edição e recarrega os dados atualizados da demanda
         mensagemEdicao.textContent = dados.mensagem || "Demanda atualizada com sucesso!";
         secaoEdicao.hidden = true;
         await carregarDemanda();
@@ -500,11 +533,11 @@ formularioEdicao.addEventListener("submit", async function(event) {
     }
 });
 
-// Cancelar a edição
+// Cancela a edição e esconde
 botaoCancelarEdicao.addEventListener("click", function() {
     secaoEdicao.hidden = true;
     mensagemEdicao.textContent = "";
 });
 
-// Executar o carregamento inicial da demanda   
+// Executar o carregamento inicial da demanda ao abrir a página
 carregarDemanda();
