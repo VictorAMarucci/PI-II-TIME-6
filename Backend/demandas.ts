@@ -883,15 +883,18 @@ export function configurarRotasDemandas(app: Express) {
 
 
     // Funcao app.get demandas id feita por Victor Marucci
-    app.get(
+    // Rota que busca os detalhes de uma demanda específica pelo ID
+app.get(
         '/demandas/:id',
-        autenticar,
-        verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
+        autenticar, // Primeiro vê se o cara tá logado mesmo
+        verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'), // Só deixa passar quem tem um desses cargos
         async (req: Request, res: Response) => {
 
+            // Converte o ID da URL pra número e pega os dados de quem tá fazendo a chamada
             const id = Number(req.params.id);
             const usuario = (req as any).usuario;
 
+            // Se o ID não for inteiro positivo, já barra na hora sem ir pro banco
             if (!Number.isInteger(id) || id <= 0) {
                 return res.status(400).json({
                     error: 'ID inválido'
@@ -901,8 +904,10 @@ export function configurarRotasDemandas(app: Express) {
             let conexao: any;
 
             try {
+                // Abre a conexão com o Oracle
                 conexao = await obterConexao();
 
+                // Monta a consulta puxando dados da demanda + nome do projeto e do responsável
                 let sql = `
                     SELECT
                         d.id,
@@ -926,6 +931,7 @@ export function configurarRotasDemandas(app: Express) {
 
                 const binds: Record<string, any> = { id };
 
+                // Líder de Projeto só enxerga demandas de projetos que ele faz parte
                 if (usuario.perfil === 'Líder de Projeto') {
                     sql += `
                         AND EXISTS (
@@ -937,6 +943,7 @@ export function configurarRotasDemandas(app: Express) {
                     `;
                     binds.usuarioId = usuario.id;
 
+                // Membro da Equipe só vê demandas dos projetos dele ou que estejam atribuídas a ele
                 } else if (usuario.perfil === 'Membro da Equipe') {
                     sql += `
                         AND (
@@ -951,6 +958,7 @@ export function configurarRotasDemandas(app: Express) {
                     `;
                     binds.usuarioId = usuario.id;
                 }
+                // Admin passa sem filtro extra e vê qualquer demanda
 
                 const result = await conexao.execute(
                     sql,
@@ -958,6 +966,7 @@ export function configurarRotasDemandas(app: Express) {
                     { outFormat: oracledb.OUT_FORMAT_OBJECT }
                 );
 
+                // Se não achou nada, ou não existe ou o usuário não tem permissão pra ver
                 if (!result.rows || result.rows.length === 0) {
                     return res.status(404).json({
                         error: 'Demanda não encontrada'
@@ -983,6 +992,7 @@ export function configurarRotasDemandas(app: Express) {
                 });
 
             } catch (erro) {
+                // Loga o erro real no console e manda uma mensagem genérica pro cliente
                 console.error('Erro ao buscar demanda por ID no Oracle:', erro);
 
                 return res.status(500).json({
@@ -990,6 +1000,7 @@ export function configurarRotasDemandas(app: Express) {
                 });
 
             } finally {
+                // Fecha a conexão no fim (dando certo ou não) pra não vazar conexão aberta
                 if (conexao) {
                     try {
                         await conexao.close();
@@ -1096,6 +1107,7 @@ export function configurarRotasDemandas(app: Express) {
                 // Consulta os registros do histórico da demanda
                 // Faz a junção com a tabela usuarios para recuperar o nome
                 // de quem realizou cada alteração
+                // E já traz tudo em ordem cronológica pra ficar fácil de ler na tela
                 const historicoRes = await conexao.execute(
                     `SELECT
                         h.id,
@@ -1155,16 +1167,18 @@ export function configurarRotasDemandas(app: Express) {
 
 
     // Funcao app.get demandas id comentarios feita por Victor Marucci
-    
+    // Rota que lista todos os comentários feitos numa demanda
     app.get(
         '/demandas/:id/comentarios',
-        autenticar,
-        verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
+        autenticar, // Garante que tá autenticado
+        verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'), // Perfis liberados pra ver
         async (req: Request, res: Response) => {
 
+            // Pega o ID da demanda e quem tá chamando a rota
             const id = Number(req.params.id);
             const usuario = (req as any).usuario;
 
+            // Valida o ID antes de consultar o banco
             if (!Number.isInteger(id) || id <= 0) {
                 return res.status(400).json({
                     error: 'ID inválido'
@@ -1174,8 +1188,10 @@ export function configurarRotasDemandas(app: Express) {
             let conexao: any;
 
             try {
+                // Conecta no Oracle
                 conexao = await obterConexao();
 
+                // Base pra checar se a demanda existe
                 let sqlDemanda = `
                     SELECT id
                     FROM demandas
@@ -1184,6 +1200,7 @@ export function configurarRotasDemandas(app: Express) {
 
                 const binds: Record<string, any> = { id };
 
+                // Líder só pode ver demandas dos projetos dele
                 if (usuario.perfil === 'Líder de Projeto') {
                     sqlDemanda += `
                         AND EXISTS (
@@ -1195,6 +1212,7 @@ export function configurarRotasDemandas(app: Express) {
                     `;
                     binds.usuarioId = usuario.id;
 
+                // Membro só pode ver se for do projeto ou responsável pela demanda
                 } else if (usuario.perfil === 'Membro da Equipe') {
                     sqlDemanda += `
                         AND (
@@ -1216,12 +1234,14 @@ export function configurarRotasDemandas(app: Express) {
                     { outFormat: oracledb.OUT_FORMAT_OBJECT }
                 );
 
+                // Se não achou a demanda (ou não tem acesso), devolve 404
                 if (!demandaRes.rows || demandaRes.rows.length === 0) {
                     return res.status(404).json({
                         error: 'Demanda não encontrada'
                     });
                 }
 
+                // Busca os comentários da demanda já puxando o nome de quem escreveu (LEFT JOIN pra não sumir se usuário não existir)
                 const comRes = await conexao.execute(
                     `SELECT
                         c.id,
@@ -1238,6 +1258,7 @@ export function configurarRotasDemandas(app: Express) {
                     { outFormat: oracledb.OUT_FORMAT_OBJECT }
                 );
 
+                // Formata cada comentário pro formato que o frontend espera
                 const comentariosComNome = (comRes.rows || []).map((c: any) => ({
                     id: c.ID ?? c.id,
                     demandaId: c.DEMANDA_ID ?? c.demanda_id,
@@ -1247,6 +1268,7 @@ export function configurarRotasDemandas(app: Express) {
                     nomeUsuario: c.NOME_USUARIO ?? c.nome_usuario ?? 'Usuário desconhecido'
                 }));
 
+                // Devolve a lista (vazia ou cheia) com status 200
                 return res.status(200).json(comentariosComNome);
 
             } catch (erro) {
@@ -1257,6 +1279,7 @@ export function configurarRotasDemandas(app: Express) {
                 });
 
             } finally {
+                // Fecha a conexão sempre pra não deixar pendurada
                 if (conexao) {
                     try {
                         await conexao.close();
@@ -1267,7 +1290,7 @@ export function configurarRotasDemandas(app: Express) {
     );
 
     // Funcao app.post demandas id comentarios feita por Victor Marucci
-    
+    // Rota que salva um comentário novo na demanda
    app.post(
     '/demandas/:id/comentarios',
     autenticar, // Verifica se o usuário está autenticado
@@ -1289,6 +1312,7 @@ export function configurarRotasDemandas(app: Express) {
             const { texto } = req.body;
 
             // Garante que o comentário foi enviado como texto e não está vazio
+            // Ou seja, não deixa passar só espaço em branco nem outro tipo que não seja string
             if (typeof texto !== 'string' || texto.trim().length === 0) {
                 return res.status(400).json({
                     error: 'O comentário não pode ser vazio'
@@ -1298,6 +1322,7 @@ export function configurarRotasDemandas(app: Express) {
             let conexao: any;
 
             try {
+                // Abre a conexão com o banco
                 conexao = await obterConexao();
 
                 // Consulta base para verificar se a demanda existe
@@ -1354,6 +1379,7 @@ export function configurarRotasDemandas(app: Express) {
                 const textoLimpo = texto.trim();
 
                 // Insere o comentário no banco e já recupera o ID gerado automaticamente
+                // autoCommit: true já salva direto no banco sem precisar dar commit separado
                 const insertRes = await conexao.execute(
                     `INSERT INTO comentarios (
                         demanda_id,
@@ -1377,6 +1403,7 @@ export function configurarRotasDemandas(app: Express) {
                 );
 
                 // Extrai o ID retornado pelo Oracle
+                // Às vezes vem como array e às vezes como número direto, então já trata os dois jeitos
                 const novoId = Array.isArray((insertRes.outBinds as any)?.id)
                     ? (insertRes.outBinds as any).id[0]
                     : (insertRes.outBinds as any)?.id;
