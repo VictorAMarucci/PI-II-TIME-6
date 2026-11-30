@@ -1,47 +1,62 @@
 // Autor: Leonardo Fiorini
+// Imports principais do Express e driver do Oracle
 import { Express, Request, Response } from 'express';
 import oracledb from 'oracledb';
+// Helpers internos do projeto para banco, autenticação e feriados
 import { obterConexao } from './db';
 import { autenticar, verificarPerfil } from './auth';
 import { buscarFeriadosNacionais } from './feriados';
 
+// Listas fixas com os valores aceitos para tipo e prioridade
 const TIPOS_VALIDOS = ['Tarefa', 'Defeito', 'Melhoria', 'Documentacao'];
 const PRIORIDADES_VALIDAS = ['Critica', 'Alta', 'Media', 'Baixa'];
 
+// Registra todas as rotas relacionadas a projetos e demandas no app Express
 export function configurarRotasDemandas(app: Express) {
     // Buscar projetos no Oracle
     app.get('/projetos', async (req: Request, res: Response) => {
+        // Variável fora do try para conseguir fechar a conexão no finally
         let conexao: any;
         try {
+            // Abre conexão com o banco
             conexao = await obterConexao();
+            // Busca todos os projetos ordenados por ID
             const resultado = await conexao.execute(
                 `SELECT id, nome FROM projetos ORDER BY id ASC`,
                 [],
                 { outFormat: oracledb.OUT_FORMAT_OBJECT }
             );
 
+            // Padroniza o retorno independente de o Oracle devolver maiúscula ou minúscula
             const projetos = (resultado.rows || []).map((row: any) => ({
                 id: row.ID ?? row.id,
                 nome: row.NOME ?? row.nome
             }));
 
+            // Devolve a lista de projetos com status 200 (OK)
             return res.status(200).json(projetos);
         } catch (erro) {
+            // Loga o erro real no terminal para ajudar a debugar
             console.error('Erro ao buscar projetos no Oracle:', erro);
+            // Retorna mensagem genérica pro cliente não ver detalhes internos
             return res.status(500).json({ mensagem: 'Erro ao buscar projetos no banco de dados.' });
         } finally {
+            // Garante que a conexão seja fechada mesmo se der erro
             if (conexao) {
+                // Ignora erro caso a conexão já tenha caído ou fechado
                 try { await conexao.close(); } catch (_) {}
             }
         }
     });
 
     // Cadastrar demanda no Oracle
+    // Só Administrador e Líder de Projeto podem criar demandas
     app.post(
     '/demandas',
     autenticar,
     verificarPerfil('Administrador', 'Líder de Projeto'),
     async (req: Request, res: Response) => {
+        // Pega os campos enviados no corpo da requisição
         const {
             titulo,
             descricao,
@@ -52,6 +67,7 @@ export function configurarRotasDemandas(app: Express) {
             prazoFinalizacao
         } = req.body;
 
+        // Valida se os campos obrigatórios vieram preenchidos e não são só espaços
         if (
             typeof titulo !== 'string' || !titulo.trim() ||
             typeof descricao !== 'string' || !descricao.trim() ||
@@ -62,18 +78,21 @@ export function configurarRotasDemandas(app: Express) {
             });
         }
 
+        // Confere se o tipo está dentro das opções permitidas
         if (!TIPOS_VALIDOS.includes(tipo)) {
             return res.status(400).json({
                 mensagem: 'Tipo de demanda inválido.'
             });
         }
 
+        // Confere se a prioridade está dentro das opções permitidas
         if (!PRIORIDADES_VALIDAS.includes(prioridade)) {
             return res.status(400).json({
                 mensagem: 'Prioridade inválida.'
             });
         }
 
+        // Converte e valida o ID do projeto (tem que ser inteiro positivo)
         const projetoId = Number(projeto);
         if (!Number.isInteger(projetoId) || projetoId <= 0) {
             return res.status(400).json({
@@ -81,6 +100,7 @@ export function configurarRotasDemandas(app: Express) {
             });
         }
 
+        // Responsável é opcional; se vier informado, valida se é um inteiro positivo
         let responsavelId: number | null = null;
         if (responsavel !== undefined && responsavel !== null && responsavel !== '') {
             responsavelId = Number(responsavel);
@@ -91,8 +111,10 @@ export function configurarRotasDemandas(app: Express) {
             }
         }
 
+        // Prazo também é opcional; quando informado, valida formato, data real e feriado
         let prazo: Date | null = null;
         if (prazoFinalizacao !== undefined && prazoFinalizacao !== null && prazoFinalizacao !== '') {
+            // Exige o padrão ISO de data (ano-mês-dia)
             if (
                 typeof prazoFinalizacao !== 'string' ||
                 !/^\d{4}-\d{2}-\d{2}$/.test(prazoFinalizacao)
@@ -101,8 +123,10 @@ export function configurarRotasDemandas(app: Express) {
                     mensagem: 'Prazo inválido. Utilize AAAA-MM-DD.'
                 });
             }
+            // Usa UTC na validação para evitar problema de fuso horário virar o dia
             const data = new Date(prazoFinalizacao + 'T00:00:00Z');
 
+            // Checa se a data existe de verdade (ex.: 31 de fevereiro não passa)
             if (
                 isNaN(data.getTime()) ||
                 data.toISOString().substring(0, 10) !== prazoFinalizacao
@@ -129,6 +153,7 @@ export function configurarRotasDemandas(app: Express) {
                 }
 
             } catch (erro) {
+                // Se a API/serviço de feriados falhar, retorna 503 (serviço indisponível)
                 console.error('Erro ao consultar feriados nacionais:', erro);
 
                 return res.status(503).json({
@@ -136,6 +161,7 @@ export function configurarRotasDemandas(app: Express) {
                 });
             }
 
+            // Cria o objeto Date local para salvar no banco
             prazo = new Date(`${prazoFinalizacao}T00:00:00`);
         }
 
@@ -143,6 +169,7 @@ export function configurarRotasDemandas(app: Express) {
         try {
             conexao = await obterConexao();
 
+            // Verifica se o projeto existe no banco antes de tentar vincular
             const projRes = await conexao.execute(
                 `SELECT id FROM projetos WHERE id = :id`,
                 { id: projetoId },
@@ -154,8 +181,10 @@ export function configurarRotasDemandas(app: Express) {
                 });
             }
 
+            // Usuário autenticado anexado pelo middleware de autenticação
             const usuario = (req as any).usuario;
 
+            // Líder de Projeto só pode cadastrar demanda em projeto que ele participa
             if (usuario.perfil === 'Líder de Projeto') {
                 const vinculoRes = await conexao.execute(
                     `SELECT projeto_id
@@ -169,6 +198,7 @@ export function configurarRotasDemandas(app: Express) {
                     { outFormat: oracledb.OUT_FORMAT_OBJECT }
                 );
 
+                // Se não achou vínculo na tabela membros_projeto, bloqueia com 403
                 if (!vinculoRes.rows || vinculoRes.rows.length === 0) {
                     return res.status(403).json({
                         mensagem: 'Você não possui vínculo com este projeto.'
@@ -176,6 +206,7 @@ export function configurarRotasDemandas(app: Express) {
                 }
             }
 
+            // Se tiver responsável, confere se o usuário existe na tabela usuarios
             if (responsavelId !== null) {
                 const userRes = await conexao.execute(
                     `SELECT id FROM usuarios WHERE id = :id`,
@@ -189,8 +220,10 @@ export function configurarRotasDemandas(app: Express) {
                 }
             }
 
+            // Usa a mesma data/hora para criação e última atualização no cadastro inicial
             const dataAtual = new Date();
 
+            // Insere a nova demanda já com status 'Aberta' e retorna o ID gerado
             const insertRes = await conexao.execute(
                 `INSERT INTO demandas (
                     titulo,
@@ -231,10 +264,12 @@ export function configurarRotasDemandas(app: Express) {
                 { autoCommit: true }
             );
 
+            // Extrai o ID retornado pelo Oracle (pode vir como array ou valor direto)
             const novoId = Array.isArray((insertRes.outBinds as any)?.id)
                 ? (insertRes.outBinds as any).id[0]
                 : (insertRes.outBinds as any)?.id;
 
+            // Monta o objeto da demanda criada para devolver na resposta
             const novaDemanda = {
                 id: novoId,
                 titulo: titulo.trim(),
@@ -249,6 +284,7 @@ export function configurarRotasDemandas(app: Express) {
                 prazoFinalizacao: prazo
             };
 
+            // 201 Created indica que o registro foi criado com sucesso
             return res.status(201).json({
                 mensagem: 'Demanda cadastrada com sucesso!',
                 demanda: novaDemanda
@@ -271,9 +307,11 @@ export function configurarRotasDemandas(app: Express) {
         autenticar,
         verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
         async (req: Request, res: Response) => {
+            // Converte o parâmetro :id da URL para número
             const id = Number(req.params.id);
             const usuario = (req as any).usuario;
 
+            // Status permitidos no fluxo da demanda
             const STATUS_VALIDOS = [
                 'Aberta',
                 'Em andamento',
@@ -290,6 +328,7 @@ export function configurarRotasDemandas(app: Express) {
                     .normalize('NFD')
                     .replace(/[\u0300-\u036f]/g, '');
 
+            // Define quais mudanças de status são válidas para cada perfil
             const transicaoPermitida = (
                 anterior: string,
                 novo: string,
@@ -298,8 +337,10 @@ export function configurarRotasDemandas(app: Express) {
                 const atual = normalizarStatus(anterior);
                 const destino = normalizarStatus(novo);
 
+                // Manter o mesmo status é permitido
                 if (atual === destino) return true;
 
+                // Membro da equipe só avança de aberta -> em andamento -> em revisao
                 if (perfil === 'Membro da Equipe') {
                     return (
                         (atual === 'aberta' && destino === 'em andamento') ||
@@ -307,10 +348,12 @@ export function configurarRotasDemandas(app: Express) {
                     );
                 }
 
+                // Líder/Admin podem cancelar qualquer demanda ainda não concluída
                 if (destino === 'cancelada' && atual !== 'concluida') {
                     return true;
                 }
 
+                // Fluxo padrão para Líder/Admin (inclusive voltar de em revisao para em andamento)
                 return (
                     (atual === 'aberta' && destino === 'em andamento') ||
                     (atual === 'em andamento' && destino === 'em revisao') ||
@@ -319,10 +362,12 @@ export function configurarRotasDemandas(app: Express) {
                 );
             };
 
+            // Valida se o ID passado na rota é válido
             if (!Number.isInteger(id) || id <= 0) {
                 return res.status(400).json({ mensagem: 'ID inválido.' });
             }
 
+            // Novo status é obrigatório para qualquer perfil na edição
             const { status } = req.body;
 
             if (typeof status !== 'string' || !status.trim()) {
@@ -331,10 +376,12 @@ export function configurarRotasDemandas(app: Express) {
                 });
             }
 
+            // Busca a grafia oficial do status correspondente
             const statusNovo = STATUS_VALIDOS.find(
                 s => normalizarStatus(s) === normalizarStatus(status)
             );
 
+            // Se não bater com nenhum status válido, rejeita a requisição
             if (!statusNovo) {
                 return res.status(400).json({
                     mensagem: 'Status inválido.'
@@ -346,6 +393,7 @@ export function configurarRotasDemandas(app: Express) {
             try {
                 conexao = await obterConexao();
 
+                // Busca os dados atuais da demanda antes de aplicar alterações
                 const demandaRes = await conexao.execute(
                     `SELECT id, data_criacao, projeto_id, responsavel_id,
                             status, titulo, descricao, tipo, prioridade,
@@ -356,12 +404,14 @@ export function configurarRotasDemandas(app: Express) {
                     { outFormat: oracledb.OUT_FORMAT_OBJECT }
                 );
 
+                // Se não existir demanda com esse ID, devolve 404
                 if (!demandaRes.rows || demandaRes.rows.length === 0) {
                     return res.status(404).json({
                         mensagem: 'Demanda não encontrada.'
                     });
                 }
 
+                // Guarda o registro atual para comparar depois e checar permissões
                 const demanda: any = demandaRes.rows[0];
                 const perfil = usuario.perfil;
                 const usuarioId = usuario.id;
@@ -369,12 +419,14 @@ export function configurarRotasDemandas(app: Express) {
                 // PERMISSÕES DO MEMBRO DA EQUIPE
                 if (perfil === 'Membro da Equipe') {
 
+                    // Só pode mexer em demanda atribuída a ele mesmo
                     if (Number(demanda.RESPONSAVEL_ID) !== Number(usuarioId)) {
                         return res.status(403).json({
                             mensagem: 'Você só pode alterar o status de demandas atribuídas a você.'
                         });
                     }
 
+                    // Valida se a transição de status é permitida para o perfil
                     if (!transicaoPermitida(demanda.STATUS, statusNovo, perfil)) {
                         return res.status(403).json({
                             mensagem: 'Você não tem permissão para realizar essa transição de status.'
@@ -383,6 +435,7 @@ export function configurarRotasDemandas(app: Express) {
 
                     const ultimaAtualizacao = new Date();
 
+                    // Atualiza apenas status e data da última atualização
                     await conexao.execute(
                         `UPDATE demandas
                         SET status = :status,
@@ -391,6 +444,7 @@ export function configurarRotasDemandas(app: Express) {
                         { id, status: statusNovo, ultimaAtualizacao }
                     );
 
+                    // Se o status mudou de fato, registra no histórico
                     if (normalizarStatus(demanda.STATUS) !== normalizarStatus(statusNovo)) {
                         await conexao.execute(
                             `INSERT INTO historico_demandas
@@ -408,8 +462,10 @@ export function configurarRotasDemandas(app: Express) {
                         );
                     }
 
+                    // Confirma a transação no Oracle
                     await conexao.commit();
 
+                    // Membro da equipe encerra aqui (só altera status)
                     return res.status(200).json({
                         mensagem: 'Status da demanda atualizado com sucesso!',
                         status: statusNovo
@@ -427,6 +483,7 @@ export function configurarRotasDemandas(app: Express) {
                     prazoFinalizacao
                 } = req.body;
 
+                // Valida campos obrigatórios
                 if (
                     typeof titulo !== 'string' || !titulo.trim() ||
                     typeof descricao !== 'string' || !descricao.trim() ||
@@ -437,18 +494,21 @@ export function configurarRotasDemandas(app: Express) {
                     });
                 }
 
+                // Valida tipo da demanda
                 if (!TIPOS_VALIDOS.includes(tipo)) {
                     return res.status(400).json({
                         mensagem: 'Tipo de demanda inválido.'
                     });
                 }
 
+                // Valida prioridade da demanda
                 if (!PRIORIDADES_VALIDAS.includes(prioridade)) {
                     return res.status(400).json({
                         mensagem: 'Prioridade inválida.'
                     });
                 }
 
+                // Valida ID do projeto
                 const projetoId = Number(projeto);
 
                 if (!Number.isInteger(projetoId) || projetoId <= 0) {
@@ -457,6 +517,7 @@ export function configurarRotasDemandas(app: Express) {
                     });
                 }
 
+                // Valida responsável opcional
                 let responsavelId: number | null = null;
 
                 if (responsavel !== undefined && responsavel !== null && responsavel !== '') {
@@ -469,9 +530,11 @@ export function configurarRotasDemandas(app: Express) {
                     }
                 }
 
+                // Valida prazo opcional e checa feriados nacionais
                 let prazo: Date | null = null;
 
                 if (prazoFinalizacao !== undefined && prazoFinalizacao !== null && prazoFinalizacao !== '') {
+                    // Verifica formato AAAA-MM-DD
                     if (
                         typeof prazoFinalizacao !== 'string' ||
                         !/^\d{4}-\d{2}-\d{2}$/.test(prazoFinalizacao)
@@ -483,6 +546,7 @@ export function configurarRotasDemandas(app: Express) {
 
                     const data = new Date(prazoFinalizacao + 'T00:00:00Z');
 
+                    // Garante que a data é real
                     if (
                         isNaN(data.getTime()) ||
                         data.toISOString().substring(0, 10) !== prazoFinalizacao
@@ -516,6 +580,7 @@ export function configurarRotasDemandas(app: Express) {
                         });
                     }
 
+                    // Converte para Date local para gravar no banco
                     prazo = new Date(`${prazoFinalizacao}T00:00:00`);
                 }
 
@@ -528,6 +593,7 @@ export function configurarRotasDemandas(app: Express) {
 
                 // VALIDAR VÍNCULO DO LÍDER COM OS PROJETOS
                 if (perfil === 'Líder de Projeto') {
+                    // Busca vínculo tanto no projeto atual quanto no novo (caso troque de projeto)
                     const vinculos = await conexao.execute(
                         `SELECT projeto_id
                         FROM membros_projeto
@@ -541,10 +607,12 @@ export function configurarRotasDemandas(app: Express) {
                         { outFormat: oracledb.OUT_FORMAT_OBJECT }
                     );
 
+                    // Extrai os IDs de projeto que o líder realmente participa
                     const projetosVinculados = (vinculos.rows || []).map(
                         (r: any) => Number(r.PROJETO_ID)
                     );
 
+                    // Exige vínculo nos dois projetos para evitar mover demanda para projeto fora do escopo
                     if (
                         !projetosVinculados.includes(Number(demanda.PROJETO_ID)) ||
                         !projetosVinculados.includes(projetoId)
@@ -555,6 +623,7 @@ export function configurarRotasDemandas(app: Express) {
                     }
                 }
 
+                // Confere se o projeto informado existe
                 const projRes = await conexao.execute(
                     `SELECT id FROM projetos WHERE id = :id`,
                     { id: projetoId },
@@ -567,6 +636,7 @@ export function configurarRotasDemandas(app: Express) {
                     });
                 }
 
+                // Confere se o responsável informado existe
                 if (responsavelId !== null) {
                     const userRes = await conexao.execute(
                         `SELECT id FROM usuarios WHERE id = :id`,
@@ -611,6 +681,7 @@ export function configurarRotasDemandas(app: Express) {
                 );
 
                 // REGISTRAR ALTERAÇÕES NO HISTÓRICO
+                // Lista de pares [nome_do_campo, valor_antigo, valor_novo]
                 const alteracoes = [
                     ['titulo', demanda.TITULO, titulo.trim()],
                     ['descricao', demanda.DESCRICAO, descricao.trim()],
@@ -622,7 +693,9 @@ export function configurarRotasDemandas(app: Express) {
                     ['prazo_finalizacao', demanda.PRAZO_FINALIZACAO, prazo]
                 ];
 
+                // Percorre os campos e grava log apenas do que realmente mudou
                 for (const [campo, anterior, novo] of alteracoes) {
+                    // Converte para string (ou null) para comparar sem erro de tipo
                     const valorAnterior = anterior == null ? null : String(anterior);
                     const valorNovo = novo == null ? null : String(novo);
 
@@ -637,6 +710,7 @@ export function configurarRotasDemandas(app: Express) {
                                 demandaId: id,
                                 usuarioId,
                                 campo,
+                                // Limita a 1000 caracteres para não estourar o tamanho da coluna no banco
                                 anterior: valorAnterior?.substring(0, 1000) ?? null,
                                 novo: valorNovo?.substring(0, 1000) ?? null
                             }
@@ -644,8 +718,10 @@ export function configurarRotasDemandas(app: Express) {
                     }
                 }
 
+                // Salva tudo de uma vez (update + registros de histórico)
                 await conexao.commit();
 
+                // Retorna a demanda atualizada mantendo a data de criação original
                 return res.status(200).json({
                     mensagem: 'Demanda atualizada com sucesso!',
                     demanda: {
@@ -664,6 +740,7 @@ export function configurarRotasDemandas(app: Express) {
                 });
 
             } catch (erro) {
+                // Desfaz alterações parciais se algo falhar no meio do caminho
                 if (conexao) {
                     try { await conexao.rollback(); } catch (_) {}
                 }
@@ -691,8 +768,10 @@ export function configurarRotasDemandas(app: Express) {
         verificarPerfil('Administrador', 'Líder de Projeto', 'Membro da Equipe'),
         async (req: Request, res: Response) => {
 
+            // Dados do usuário logado vindos do token/middleware
             const usuario = (req as any).usuario;
 
+            // Lê e padroniza os filtros enviados via query string
             const busca = String(req.query.busca || '').trim().toLowerCase();
             const status = String(req.query.status || '').trim().toLowerCase();
             const prioridade = String(req.query.prioridade || '').trim().toLowerCase();
@@ -700,6 +779,7 @@ export function configurarRotasDemandas(app: Express) {
             const projetoFiltro = String(req.query.projeto || '').trim();
             const responsavelFiltro = String(req.query.responsavel || '').trim();
 
+            // Garante que os filtros numéricos não venham com texto inválido
             if (projetoFiltro !== '' && isNaN(Number(projetoFiltro))) {
                 return res.status(400).json({ mensagem: 'Projeto inválido.' });
             }
@@ -713,6 +793,7 @@ export function configurarRotasDemandas(app: Express) {
             try {
                 conexao = await obterConexao();
 
+                // Base da consulta SQL; "WHERE 1 = 1" facilita concatenar filtros depois
                 let sql = `
                     SELECT
                         d.id,
@@ -729,6 +810,7 @@ export function configurarRotasDemandas(app: Express) {
                     WHERE 1 = 1
                 `;
 
+                // Parâmetros nomeados da query Oracle
                 const binds: Record<string, any> = {};
 
                 // Normaliza o perfil para garantir que casa independentemente de maiúsculas/minúsculas/acentos
@@ -739,6 +821,7 @@ export function configurarRotasDemandas(app: Express) {
 
                 // APLICAÇÃO CORRETA DA HIERARQUIA NO BANCO DE DADOS:
                 if (perfilNormalizado === 'lider de projeto') {
+                    // Líder vê demandas dos projetos em que está vinculado
                     sql += `
                         AND d.projeto_id IN (
                             SELECT mp.projeto_id 
@@ -749,6 +832,7 @@ export function configurarRotasDemandas(app: Express) {
                     binds.usuarioId = Number(usuario.id);
 
                 } else if (perfilNormalizado === 'membro da equipe') {
+                    // Membro vê demandas dos seus projetos ou as que estão atribuídas a ele
                     sql += `
                         AND (
                             d.projeto_id IN (
@@ -763,18 +847,23 @@ export function configurarRotasDemandas(app: Express) {
                 }
                 // Se for Administrador ('administrador'), não adiciona nenhuma restrição (vê tudo)
 
+                // Ordena pelo ID crescente para manter a ordem de criação
                 sql += ` ORDER BY d.id ASC`;
 
+                // Executa a busca principal das demandas
                 const demandasRes = await conexao.execute(sql, binds, {
                     outFormat: oracledb.OUT_FORMAT_OBJECT
                 });
 
+                // Busca projetos e usuários para mapear os nomes na resposta final
                 const projetosRes = await conexao.execute(`SELECT id, nome FROM projetos`, [], { outFormat: oracledb.OUT_FORMAT_OBJECT });
                 const usuariosRes = await conexao.execute(`SELECT id, nome FROM usuarios`, [], { outFormat: oracledb.OUT_FORMAT_OBJECT });
 
+                // Usa array vazio como fallback caso o banco não retorne linhas
                 const projetos = projetosRes.rows || [];
                 const usuarios = usuariosRes.rows || [];
 
+                // Normaliza os campos das demandas vindas do banco
                 const demandas = (demandasRes.rows || []).map((r: any) => ({
                     id: r.ID ?? r.id,
                     titulo: r.TITULO ?? r.titulo ?? '',
@@ -788,28 +877,34 @@ export function configurarRotasDemandas(app: Express) {
                     prazoFinalizacao: r.PRAZO_FINALIZACAO ?? r.prazo_finalizacao
                 }));
 
+                // Array final que vai receber só as demandas que baterem com os filtros
                 const resultado: any[] = [];
 
+                // Aplica os filtros de status, prioridade, tipo, projeto, responsável e texto de busca
                 for (let i = 0; i < demandas.length; i++) {
                     const d = demandas[i];
                     let passa = true;
 
+                    // Cada "if" desqualifica o item se não bater com o filtro informado
                     if (status !== '' && d.status.toLowerCase() !== status) passa = false;
                     if (prioridade !== '' && d.prioridade.toLowerCase() !== prioridade) passa = false;
                     if (tipo !== '' && d.tipo.toLowerCase() !== tipo) passa = false;
                     if (projetoFiltro !== '' && d.projetoId !== Number(projetoFiltro)) passa = false;
                     if (responsavelFiltro !== '' && d.responsavelId !== Number(responsavelFiltro)) passa = false;
 
+                    // Busca textual no título ou na descrição
                     if (busca !== '') {
                         const noTitulo = d.titulo.toLowerCase().includes(busca);
                         const naDescricao = d.descricao.toLowerCase().includes(busca);
                         if (!noTitulo && !naDescricao) passa = false;
                     }
 
+                    // Se passou em todos os filtros, monta o item com nomes legíveis
                     if (passa) {
                         const projetoEncontrado = projetos.find((p: any) => Number(p.ID ?? p.id) === d.projetoId);
                         const usuarioEncontrado = d.responsavelId != null ? usuarios.find((u: any) => Number(u.ID ?? u.id) === d.responsavelId) : null;
 
+                        // Não devolve "descricao" nessa listagem resumida
                         resultado.push({
                             id: d.id,
                             titulo: d.titulo,
@@ -824,6 +919,7 @@ export function configurarRotasDemandas(app: Express) {
                     }
                 }
 
+                // Retorna a lista filtrada com status 200
                 return res.status(200).json(resultado);
 
             } catch (erro) {
@@ -832,6 +928,7 @@ export function configurarRotasDemandas(app: Express) {
                     mensagem: 'Erro ao consultar demandas no banco de dados.'
                 });
             } finally {
+                // Fecha a conexão ao finalizar a requisição
                 if (conexao) {
                     try {
                         await conexao.close();
@@ -840,7 +937,7 @@ export function configurarRotasDemandas(app: Express) {
             }
         }
     );
-
+    
     // Buscar usuários no Oracle para preencher selects
     // Buscar usuários vinculados a um projeto específico
     app.get('/projetos/:id/membros', autenticar, async (req: Request, res: Response) => {
